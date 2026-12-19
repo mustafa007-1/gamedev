@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "contributors": [
+    {
+      "name": "Mustafa Waheed",
+      "github": "mustafa007-1",
+      "role": "Project lead and core developer"
+    },
+    {
+      "name": "Abdullah Khan",
+      "role": "Team contributor"
+    },
+    {
+      "name": "Ammar Sultan",
+      "role": "Team contributor"
+    }
+  ]
+}
