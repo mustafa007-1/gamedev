@@ -65,8 +65,8 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 
 | Measure | Value | Condition / how it was measured |
 |---|---|---|
-| **Game scripts that compile** | **60 of 60, 0 errors** | `Assets/Scripts`, compiled as C# 7.3 with `csc` against the Unity 2020.1 DLLs in `Build/Windows/3DFPS_Data/Managed` (compiler warnings suppressed) |
-| Lines of game code | 6,356 | All 60 `.cs` files in `Assets/Scripts`, counted with `wc -l` |
+| **Game scripts that compile** | **60 of 60, 0 errors** | `Assets/_Project/Runtime`, compiled as C# 7.3 with `csc` against the Unity 2020.1 DLLs in `Build/Windows/3DFPS_Data/Managed` (compiler warnings suppressed) |
+| Lines of game code | 6,356 | All 60 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
 | Playable scenes | 4 | Main menu plus 3 levels, all enabled in Build Settings |
 | Enemies placed in levels | Level 1: 40 · Level 2: 1 boss · Level 3: 8 | Counted from prefab instances in the scene files; spawners add more during play |
 | Enemy spawners placed | Level 1: 7 · Level 2: 4 · Level 3: 3 | Counted from prefab instances in the scene files |
@@ -185,13 +185,13 @@ This adds a look inspired by modern Disney-style CG feature animation: soft ligh
 
 | Part | File | What it does |
 |---|---|---|
-| Stylized shader | `Assets/Shaders/AnimatedFilm/AnimatedFilmLit.shader` | Soft wrapped light, lavender shadows, a warm glow where light turns to shadow, a soft rim light and small soft highlights. Uses URP Lit property names, so materials can be switched back. |
-| Material converter | `Assets/Editor/AnimatedFilmLook/AnimatedFilmMaterialConverter.cs` | Switches opaque URP Lit and Simple Lit `.mat` files to the new shader and records the original shader so the change can be reverted. Skips transparent materials. |
-| Scene styler | `Assets/Editor/AnimatedFilmLook/AnimatedFilmSceneStyler.cs` | Key/fill/bounce lights, a blue-to-warm ambient gradient, distance fog, a sky material and a colour grade (bloom, saturation, warm white balance, split toning, vignette). |
-| Prefab setup | `Assets/Editor/AnimatedFilmLook/AnimatedFilmPrefabSetup.cs` | Adds `SquashStretch` to enemies and spawners that can take damage, and turns on post-processing for the player camera. |
-| Settings | `Assets/Editor/AnimatedFilmLook/AnimatedFilmPalette.cs` | Every colour and number used above, in one file. |
-| Squash and stretch | `Assets/Scripts/Animation/SquashStretch.cs` | A springy squash on hit and a pop-in when an object appears. It keeps volume, and it scales only the model, so colliders keep their size. |
-| Bouncing pickups | `Assets/Scripts/Pickups/PickupAnimation.cs` | Pickups bounce like a rubber ball. The `bounce` checkbox brings back the old hover. |
+| Stylized shader | `Assets/_Project/Content/Shaders/AnimatedFilm/AnimatedFilmLit.shader` | Soft wrapped light, lavender shadows, a warm glow where light turns to shadow, a soft rim light and small soft highlights. Uses URP Lit property names, so materials can be switched back. |
+| Material converter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmMaterialConverter.cs` | Switches opaque URP Lit and Simple Lit `.mat` files to the new shader and records the original shader so the change can be reverted. Skips transparent materials. |
+| Scene styler | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmSceneStyler.cs` | Key/fill/bounce lights, a blue-to-warm ambient gradient, distance fog, a sky material and a colour grade (bloom, saturation, warm white balance, split toning, vignette). |
+| Prefab setup | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmPrefabSetup.cs` | Adds `SquashStretch` to enemies and spawners that can take damage, and turns on post-processing for the player camera. |
+| Settings | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmPalette.cs` | Every colour and number used above, in one file. |
+| Squash and stretch | `Assets/_Project/Runtime/Animation/SquashStretch.cs` | A springy squash on hit and a pop-in when an object appears. It keeps volume, and it scales only the model, so colliders keep their size. |
+| Bouncing pickups | `Assets/_Project/Runtime/Pickups/PickupAnimation.cs` | Pickups bounce like a rubber ball. The `bounce` checkbox brings back the old hover. |
 
 Main settings (from `AnimatedFilmPalette.cs`):
 
@@ -217,17 +217,17 @@ The emblem is a hexagonal honeycomb badge with antennae, a cheeky bug face and a
 
 | Where | What was changed |
 |---|---|
-| Main menu title | `TitleText` in `Assets/Prefabs/UI/UIManagerMainMenu.prefab` is now `TitleLogo`, an Image showing the logo (300 × 72, aspect kept). The scene override that set the title text to "Space Shooter" was removed from `MainMenu.unity`. |
+| Main menu title | `TitleText` in `Assets/_Project/Content/Prefabs/UI/UIManagerMainMenu.prefab` is now `TitleLogo`, an Image showing the logo (300 × 72, aspect kept). The scene override that set the title text to "Space Shooter" was removed from `MainMenu.unity`. |
 | Product name | `productName` in `ProjectSettings/ProjectSettings.asset` changed from `3DFPS` to `Hivewreck` (window title and default build name) |
-| App icon | Default icon for all platforms: `Assets/Art/UI/Logo/Hivewreck_Icon.png` (1024 × 1024) |
+| App icon | Default icon for all platforms: `Assets/_Project/Content/Art/UI/Logo/Hivewreck_Icon.png` (1024 × 1024) |
 | Splash screen | `Hivewreck_Logo.png` added as a splash-screen logo for 2 seconds |
 | README | `docs/logo.png` and `docs/icon.png` |
 
 | File | Size | Use |
 |---|---|---|
-| `Assets/Art/UI/Logo/Hivewreck_Logo.png` | 2048 × 493 | Horizontal logo, imported as a UI sprite |
-| `Assets/Art/UI/Logo/Hivewreck_Icon.png` | 1024 × 1024 | Emblem only, used as the app icon |
-| `Tools/Logo/make_logo.py` | — | Pillow script that draws both images. Run `python Tools/Logo/make_logo.py "Assets/Art/UI/sofachrome rg.ttf" <out_dir>` to redraw them. |
+| `Assets/_Project/Content/Art/UI/Logo/Hivewreck_Logo.png` | 2048 × 493 | Horizontal logo, imported as a UI sprite |
+| `Assets/_Project/Content/Art/UI/Logo/Hivewreck_Icon.png` | 1024 × 1024 | Emblem only, used as the app icon |
+| `Tools/Logo/make_logo.py` | — | Pillow script that draws both images. Run `python Tools/Logo/make_logo.py "Assets/_Project/Content/Art/UI/sofachrome rg.ttf" <out_dir>` to redraw them. |
 
 Originals of the three edited Unity files are in `_StyleBackup/Branding/`.
 
@@ -235,7 +235,7 @@ Originals of the three edited Unity files are in `_StyleBackup/Branding/`.
 
 ## Controls
 
-From `Assets/Prefabs/Input/InputActions.inputactions`:
+From `Assets/_Project/Content/Prefabs/Input/InputActions.inputactions`:
 
 | Action | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -268,27 +268,23 @@ From `Assets/Prefabs/Input/InputActions.inputactions`:
 ```text
 SpaceShooter/
 ├── Assets/
-│   ├── _Scenes/                 # MainMenu, Level1, Level2, Level3
-│   ├── Scripts/                 # 60 game scripts
-│   │   ├── Animation/           # SquashStretch (new)
-│   │   ├── Controller/          # PlayerController, CameraController
-│   │   ├── Enemies/             # Enemy base + Ground/Flying/Turret, attackers, spawner, Hive boss
-│   │   ├── Environment/         # Checkpoints, level load trigger, moving platforms
-│   │   ├── Health&Damage/       # Health, Damage, Destructable, RagdollHandler
-│   │   ├── Keys&Doors/          # KeyRing, Door
-│   │   ├── Pickups/             # Health, ammo, life, key and gun pickups; PickupAnimation
-│   │   ├── Projectile/          # Projectile movement
-│   │   ├── Shooter/             # Shooter, Gun, AmmoTracker, gun smoke
-│   │   ├── UI/                  # UIManager, pages, HUD elements
-│   │   └── Utility/             # GameManager, InputManager, cursor, spawning helpers
-│   ├── Editor/
-│   │   └── AnimatedFilmLook/    # Editor menu that applies the art style (new)
-│   ├── Shaders/
-│   │   └── AnimatedFilm/        # AnimatedFilmLit.shader (new)
-│   ├── Prefabs/                 # Player, enemies, guns, pickups, environment, lights, UI
-│   ├── Art/UI/Logo/             # Hivewreck logo and app icon (new)
-│   ├── Art/, Materials/, Audio/ # Models, animations, materials, music and sound effects
-│   └── GoogleMobileAds/         # Third-party plugin (not used by game code)
+│   ├── _Project/
+│   │   ├── Runtime/             # Gameplay systems and 60 C# scripts
+│   │   ├── Editor/              # Project-owned Unity Editor automation
+│   │   └── Content/
+│   │       ├── Scenes/          # MainMenu, Level1, Level2, Level3
+│   │       ├── Prefabs/         # Player, enemies, guns, pickups, environment, lights, UI
+│   │       ├── Art/             # Models, animations, textures and UI art
+│   │       ├── Audio/           # Music and sound effects
+│   │       ├── Materials/       # Project material instances
+│   │       ├── Rendering/       # URP assets and rendering configuration
+│   │       ├── Shaders/         # Project shaders and shader graphs
+│   │       ├── Terrains/        # Terrain data
+│   │       └── Layers/          # Terrain layers
+│   ├── GoogleMobileAds/         # Third-party plugin (not used by game code)
+│   ├── ExternalDependencyManager/
+│   ├── Plugins/
+│   └── UniversalRenderPipelineAssets/
 ├── Build/
 │   ├── Windows/                 # 3DFPS.exe and data
 │   └── WebGL/                   # index.html and Gzip build files
@@ -330,7 +326,7 @@ python -m http.server 8000
    ```
 
 2. In Unity Hub, choose **Add** and pick the project folder. Open it with Unity 2020.1.0f1.
-3. Open `Assets/_Scenes/MainMenu.unity` and press Play.
+3. Open `Assets/_Project/Content/Scenes/MainMenu.unity` and press Play.
 
 ### Apply the animated-film art style
 
@@ -366,7 +362,7 @@ The project has no automated tests. The Unity Test Framework package is installe
 CSC="/c/Program Files/dotnet/sdk/<version>/Roslyn/bincore/csc.dll"
 M=Build/Windows/3DFPS_Data/Managed
 REFS=$(for d in $M/*.dll; do [ "$(basename $d)" != Assembly-CSharp.dll ] && echo -n " -r:$d"; done)
-find Assets/Scripts -name "*.cs" > files.txt
+find Assets/_Project/Runtime -name "*.cs" > files.txt
 dotnet "$CSC" -nologo -noconfig -nostdlib -target:library -langversion:7.3 \
   -nowarn:0618,0649,0414,0169,0219 -out:GameScripts.dll $REFS @files.txt
 ```
@@ -378,7 +374,7 @@ dotnet "$CSC" -nologo -noconfig -nostdlib -target:library -langversion:7.3 \
 
 What this does **not** cover:
 
-- The 5 editor scripts in `Assets/Editor/AnimatedFilmLook/`. They need `UnityEditor.dll`, which is not in the build.
+- The 5 editor scripts in `Assets/_Project/Editor/AnimatedFilmLook/`. They need `UnityEditor.dll`, which is not in the build.
 - The stylized shader. Only Unity compiles shaders.
 - Any gameplay behaviour. Nothing was played or run in Unity for this README.
 - The art-style conversion. It has not been applied, so there are no before/after screenshots.
@@ -420,8 +416,8 @@ Third-party items in the project keep their own licences and are not covered by 
 | Item | Location | Licence |
 |---|---|---|
 | Google Mobile Ads Unity plugin | `Assets/GoogleMobileAds/` | Apache License 2.0 (`Assets/GoogleMobileAds/LICENSE`) |
-| Sofachrome font (menus and logo lettering) | `Assets/Art/UI/sofachrome rg.ttf` | The font author's licence; source in `Assets/Art/UI/Font Source.txt` |
-| URP example assets | `Assets/Universal Render Pipeline Assests/` | Unity's terms for package sample content |
+| Sofachrome font (menus and logo lettering) | `Assets/_Project/Content/Art/UI/sofachrome rg.ttf` | The font author's licence; source in `Assets/_Project/Content/Art/UI/Font Source.txt` |
+| URP example assets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package sample content |
 
 ---
 
