@@ -9,9 +9,10 @@ namespace GunModelTools
 {
     /// <summary>
     /// Gives the player's three guns models from the Kenney Blaster Kit (CC0, kenney.nl) and keeps everything that makes
-    /// them play: the Gun component, fire point, animator and stats are untouched. The old meshes are switched off, not
-    /// deleted, and the new model is fitted into the same space with its front on the old barrel end, so shots still
-    /// leave the muzzle. Each gun also gets a HUD icon rendered from its new model. Safe to run again.
+    /// them play: the Gun component, fire point, animator and stats are untouched. Only the old meshes' renderers are
+    /// removed (see OldModelParts), and the new model is fitted into the same space with its front on the old barrel
+    /// end, so shots still leave the muzzle. Each gun also gets a HUD icon rendered from its new model. Safe to run
+    /// again: a re-run keeps the model where the first run fitted it.
     /// </summary>
     internal static class GunModelSwapper
     {
@@ -106,34 +107,42 @@ namespace GunModelTools
                     throw new System.InvalidOperationException(swap.Prefab + " has no Gun component.");
                 }
 
+                Transform frame = gun.transform;
+                List<Renderer> oldMeshes = FindGunMeshes(gun);
                 Transform previous = FindDeep(root.transform, ModelChildName);
+                Transform parent;
+                GameObject model;
                 if (previous != null)
                 {
+                    // A re-run: the old meshes may be gone already, so the new model takes the place the first run fitted.
+                    parent = previous.parent;
+                    model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, parent);
+                    model.transform.SetLocalPositionAndRotation(previous.localPosition, previous.localRotation);
+                    model.transform.localScale = previous.localScale;
+                    model.transform.SetSiblingIndex(previous.GetSiblingIndex());
+                    SetLayer(model.transform, previous.gameObject.layer);
                     Object.DestroyImmediate(previous.gameObject);
                 }
-
-                List<Renderer> oldMeshes = FindGunMeshes(gun);
-                if (oldMeshes.Count == 0)
+                else
                 {
-                    throw new System.InvalidOperationException(swap.Prefab + " has no gun mesh to replace.");
+                    if (oldMeshes.Count == 0)
+                    {
+                        throw new System.InvalidOperationException(swap.Prefab + " has no gun mesh to replace.");
+                    }
+                    parent = CommonAncestor(oldMeshes, frame);
+                    model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, parent);
+                    SetLayer(model.transform, oldMeshes[0].gameObject.layer);
+                    FitModel(model.transform, frame, BoundsIn(frame, oldMeshes), gun.fireLocationTransform, swap.Yaw);
                 }
-                Transform frame = gun.transform;
-                Bounds oldBounds = BoundsIn(frame, oldMeshes);
-                foreach (Renderer renderer in oldMeshes)
-                {
-                    renderer.enabled = false;
-                }
-
-                Transform parent = CommonAncestor(oldMeshes, frame);
-                var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, parent);
                 model.name = ModelChildName;
-                SetLayer(model.transform, oldMeshes[0].gameObject.layer);
-                FitModel(model.transform, frame, oldBounds, gun.fireLocationTransform, swap.Yaw);
+                string report = string.Format("{0}: {1} under '{2}', removing {3} old renderers ({4}).",
+                    Path.GetFileNameWithoutExtension(swap.Prefab), swap.Model, parent.name, oldMeshes.Count,
+                    string.Join(", ", oldMeshes.ConvertAll(r => r.name)));
+                ModelSwapTools.OldModelParts.RemoveRenderers(oldMeshes);
 
                 gun.weaponImage = icon;
                 PrefabUtility.SaveAsPrefabAsset(root, swap.Prefab);
-                return string.Format("{0}: {1} under '{2}', replacing {3} meshes ({4}).", Path.GetFileNameWithoutExtension(swap.Prefab),
-                    swap.Model, parent.name, oldMeshes.Count, string.Join(", ", oldMeshes.ConvertAll(r => r.name)));
+                return report;
             }
             finally
             {
