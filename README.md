@@ -56,7 +56,7 @@ _The main menu with the painted terrain, light rig and colour grade, captured in
 | What happens when I get hit? | You lose health. After a hit you are invincible for 3 seconds. At 0 health you lose a life and respawn at the last checkpoint after 3 seconds. |
 | How do I recover? | Pick up health, ammo and extra-life items placed in the levels. |
 | Is my progress kept? | Score, high score, lives and health are saved with Unity `PlayerPrefs` between levels and sessions. |
-| Can I play without installing Unity? | Yes. There is a Windows build and a WebGL build in `Build/`. |
+| Can I play without installing Unity? | Not from this repository: builds are not stored in Git. Make one with Unity 6 (see [Make a build](#make-a-build)). |
 
 ---
 
@@ -73,8 +73,6 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 | Playable scenes | 4 | Main menu plus 3 levels, all enabled in Build Settings |
 | Enemies placed in levels | Level 1: 40 · Level 2: 1 boss · Level 3: 8 | Counted from prefab instances in the scene files; spawners add more during play |
 | Enemy spawners placed | Level 1: 7 · Level 2: 4 · Level 3: 3 | Counted from prefab instances in the scene files |
-| Windows build size | 155 MiB (71 MiB zipped) | `Build/Windows` and `Build/Windows.zip`, measured with `du` |
-| WebGL build size | 54 MiB | `Build/WebGL`, Gzip compression, measured with `du` |
 | **Active directional lights** | **First version: 6 · Now: 3** | `Lights.prefab` after `Tools → Animated Film Look`, applied on this branch |
 | **Terrain layers repainted** | **8 of 8** | The shared terrain layers used by all four terrains, repainted by `AnimatedFilmTerrainStyler` |
 | **Materials switched to the stylized shader** | **First version: 0 · Now: all opaque game materials** | 68 `.mat` files converted by the tool, plus every material inside the game's model files, switched as they import. 1 transparent material stays on URP. |
@@ -103,7 +101,7 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 
 ## What changed since the first version
 
-The first version is the one in `Build/` and `Screenshots/`. These changes were made after it.
+The first version is the Unity 2020.1 game shown in `Screenshots/` (the scene captures; `Screenshots/UI/` shows the current game). These changes were made after it.
 
 | Problem in the first version | Now |
 |---|---|
@@ -125,7 +123,7 @@ The first version is the one in `Build/` and `Screenshots/`. These changes were 
 | Projectiles are triggers, which get no continuous collision, so a fast shot could skip past a thin target. | Each physics step `Projectile.SweptStep` casts ahead and stops on the first target it would pass. Walls without `Health` still let shots through as before. |
 | Guns were thin, untextured placeholder meshes, and the HUD showed a flat orange outline. | Kenney Blaster Kit models fitted to each gun's old size and fire point, with HUD icons rendered from the models. The old meshes are switched off, not deleted. |
 
-Originals of the edited scripts are in `_StyleBackup/Scripts/`.
+Earlier versions of every changed file are in the Git history.
 
 ---
 
@@ -259,7 +257,7 @@ The emblem is a hexagonal honeycomb badge with antennae, a cheeky bug face and a
 | `Assets/_Project/Content/Art/UI/Logo/Hivewreck_Icon.png` | 1024 × 1024 | Emblem only, used as the app icon |
 | `Tools/Logo/make_logo.py` | — | Pillow script that draws both images. Run `python Tools/Logo/make_logo.py "Assets/_Project/Content/Art/UI/sofachrome rg.ttf" <out_dir>` to redraw them. |
 
-Originals of the three edited Unity files are in `_StyleBackup/Branding/`.
+Earlier versions of the three edited Unity files are in the Git history.
 
 ---
 
@@ -359,14 +357,10 @@ SpaceShooter/
 │   ├── GoogleMobileAds/         # Third-party plugin (not used by game code)
 │   ├── ExternalDependencyManager/
 │   ├── Plugins/
-│   └── UniversalRenderPipelineAssets/
-├── Build/
-│   ├── Windows/                 # 3DFPS.exe and data
-│   └── WebGL/                   # index.html and Gzip build files
+│   └── UniversalRenderPipelineAssets/  # URP quality settings and presets the project uses
 ├── docs/                        # Logo, icon and screenshots used in this README
 ├── Tools/Logo/make_logo.py      # Script that draws the logo and icon (new)
 ├── Screenshots/                 # Original scene screenshots; UI/ holds the interface captures
-├── _StyleBackup/                # Copies of files before the art-style and branding changes
 ├── Packages/manifest.json       # Unity package list
 └── ProjectSettings/             # Unity project settings (Unity version, quality, input)
 ```
@@ -378,18 +372,14 @@ SpaceShooter/
 ### Requirements
 
 - Unity **6000.3.29f1** (from `ProjectSettings/ProjectVersion.txt`), installed through Unity Hub
-- Windows, to run the Windows build
-- Python 3 or any static web server, to run the WebGL build locally
+- The Windows Build Support and Web Build Support modules, to make builds
 
-### Play the existing builds
+### Make a build
+
+Builds are not stored in the repository (`Build/` is in `.gitignore`). In Unity choose **File → Build Profiles**, pick Windows or Web, and press **Build**. From the command line, a Windows build is:
 
 ```bash
-# Windows
-Build/Windows/3DFPS.exe
-
-# WebGL: serve the folder, then open http://localhost:8000
-cd Build/WebGL
-python -m http.server 8000
+Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Build/Windows/Hivewreck.exe
 ```
 
 ### Open the project in Unity
@@ -434,7 +424,7 @@ Run **Build Full UI** with `-forceThumbnails` afterwards so the level cards show
 
 ## Deployment
 
-The WebGL build (`Build/WebGL`) is a static site: `index.html` plus Gzip-compressed files. Decompression fallback is on in Player Settings, so a host doesn't need to send Gzip headers. It can go on any static host. It is not deployed anywhere at the moment.
+A Web build is a static site: `index.html` plus compressed files. Decompression fallback is on in Player Settings, so a host doesn't need to send special compression headers. It can go on any static host. The game is not deployed anywhere at the moment.
 
 ---
 
@@ -468,14 +458,13 @@ What this does **not** cover:
 
 ## Limitations and next steps
 
-- **Old builds keep the old name and UI:** `Build/` was made with Unity 2020.1 before the rename and the new interface, so it still says `3DFPS` and has the old menus and terrain. Rebuild with Unity 6 to get the current game.
+- **No current build:** no build has been made with Unity 6 yet, so the game can only be played in the editor until one is made. Publishing builds as GitHub Release assets would keep them out of the repository.
 - **Saved progress resets after the rename (Windows):** the Windows player stores `PlayerPrefs` under the company and product name, so after changing `3DFPS` to `Hivewreck` the game starts with a fresh high score and lives.
 - **Few gameplay tests:** 6 tests cover look, movement easing and the projectile sweep; the other 25 cover the interface and level unlocking. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
 - **Interface not played with a real gamepad:** the focus check runs in the editor. Moving through every menu with a gamepad in a running game is still to do.
 - **Some scenery lets shots through:** as before, a projectile stops only at a collider with a `Health` component. Walls and rocks meant to block shots carry an always-invincible `Health`; scenery without one lets shots pass. Giving every blocking piece a `Health` would close the gaps.
 - **Mobile performance unknown:** post-processing and the extra shader work have not been measured on a phone, and the Google Mobile Ads plugin suggests a mobile target was planned.
 - **Enemy and level models unchanged:** the guns have new models, but the insects and level pieces keep their shapes and get the new look through materials, light and motion. The insects have ragdolls and animations rigged to their current models, so replacing them is a larger job. Rounder shapes would be the next step toward the full style.
-- **Large build files:** `Build/Windows.zip` (71 MiB), `Build/WebGL.zip` (54 MiB) and `Build/Windows/3DFPS_Data/sharedassets0.assets.resS` (58 MiB) are over GitHub's 50 MiB warning size. Publishing builds as GitHub Release assets would keep the repository small.
 
 ---
 
@@ -502,7 +491,7 @@ Third-party items in the project keep their own licences and are not covered by 
 | Nunito font (body text and HUD) | `Assets/_Project/Content/Art/UI/Fonts/Nunito-Bold.ttf` | SIL Open Font License 1.1 (`Fonts/Nunito-OFL.txt`); a fixed-weight cut of the variable font from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nunito) |
 | Sofachrome font (logo lettering) | `Assets/_Project/Content/Art/UI/sofachrome rg.ttf` | The font author's licence; source in `Assets/_Project/Content/Art/UI/Font Source.txt` |
 | Kenney Blaster Kit 2.1 (gun models) | `Assets/_Project/Content/Art/ThirdParty/KenneyBlasterKit/` | CC0 1.0, public domain (`KenneyBlasterKit/License.txt`); from [kenney.nl](https://kenney.nl/assets/blaster-kit). Credit is not required, but it is given in the game's credits. |
-| URP example assets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package sample content |
+| URP settings and presets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package content (the unused URP sample scene and assets were removed) |
 
 ---
 
