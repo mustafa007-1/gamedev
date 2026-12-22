@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using System.Runtime.InteropServices.ComTypes;
 using UnityEngine;
 
 /// <summary>
@@ -98,7 +97,8 @@ public class CameraController : MonoBehaviour
         float verticalLookInput = inputManager.verticalLookAxis;
         Vector3 cameraRotation = controledCamera.transform.rotation.eulerAngles;
         float newXRotation = 0;
-        float lookStep = verticalLookInput * rotationSpeed * GameSettings.Sensitivity * Time.deltaTime;
+        float lookStep = LookMath.Degrees(verticalLookInput, inputManager.lookIsPointerDelta, rotationSpeed,
+            GameSettings.Sensitivity, Time.deltaTime);
         // The settings screen flips whatever direction this camera was set up with.
         if (invert != GameSettings.InvertY)
         {

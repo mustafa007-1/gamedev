@@ -16,6 +16,10 @@ public class PlayerController : MonoBehaviour
     public float jumpPower = 8f;
     [Tooltip("The strength of the gravity")]
     public float gravity = 9.81f;
+    [Tooltip("Seconds to reach full speed, or to stop, on the ground. 0 is instant.")]
+    public float groundAccelerationTime = 0.08f;
+    [Tooltip("Seconds to reach full speed, or to stop, in the air. 0 is instant.")]
+    public float airAccelerationTime = 0.25f;
 
     [Header("Jump Timing")]
     public float jumpTimeLeniency = 0.1f;
@@ -90,18 +94,21 @@ public class PlayerController : MonoBehaviour
         float BackwardForwardInput = inputManager.verticalMoveAxis;
         bool jumpPressed = inputManager.jumpPressed;
 
+        // Ease the horizontal speed toward the input instead of snapping to it: starts and
+        // stops ramp over a few frames on the ground and carry more momentum in the air.
+        Vector3 targetHorizontal = transform.TransformDirection(new Vector3(LeftRightInput, 0f, BackwardForwardInput)) * moveSpeed;
+        float accelerationTime = controller.isGrounded ? groundAccelerationTime : airAccelerationTime;
+        Vector3 horizontal = MovementMath.Accelerate(new Vector3(moveDirection.x, 0f, moveDirection.z), targetHorizontal,
+            moveSpeed, accelerationTime, Time.deltaTime);
+        moveDirection.x = horizontal.x;
+        moveDirection.z = horizontal.z;
+
         // handle the control of the player while it is on the ground
         if (controller.isGrounded)
         {
             doubleJumpAvailable = true;
             timeToStopBeingLenient = Time.time + jumpTimeLeniency;
-
-
-            // set the movement direction to be the received input. Set y to 0 as we are on the ground
-             moveDirection = new Vector3(LeftRightInput, 0, BackwardForwardInput);
-            // set the move direction in relation to the transform
-            moveDirection = transform.TransformDirection(moveDirection);
-            moveDirection = moveDirection * moveSpeed;
+            moveDirection.y = 0f;
 
             if (jumpPressed)
             {
@@ -110,9 +117,6 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            moveDirection = new Vector3(LeftRightInput * moveSpeed, moveDirection.y, BackwardForwardInput * moveSpeed);
-            moveDirection = transform.TransformDirection(moveDirection);
-
             if (jumpPressed && Time.time < timeToStopBeingLenient)
             {
                 moveDirection.y = jumpPower;
@@ -140,7 +144,8 @@ public class PlayerController : MonoBehaviour
     {
         float horizontalLookInput = inputManager.horizontalLookAxis;
         Vector3 playerRotation = transform.rotation.eulerAngles;
-        transform.rotation = Quaternion.Euler(new Vector3(playerRotation.x,
-        playerRotation.y + horizontalLookInput * lookSpeed * GameSettings.Sensitivity * Time.deltaTime, playerRotation.z));
+        float turn = LookMath.Degrees(horizontalLookInput, inputManager.lookIsPointerDelta, lookSpeed,
+            GameSettings.Sensitivity, Time.deltaTime);
+        transform.rotation = Quaternion.Euler(new Vector3(playerRotation.x, playerRotation.y + turn, playerRotation.z));
     }
 }

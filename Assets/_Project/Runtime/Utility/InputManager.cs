@@ -57,6 +57,8 @@ public class InputManager : MonoBehaviour
     public float horizontalLookAxis;
     [Tooltip("The vertical look input")]
     public float verticalLookAxis;
+    [Tooltip("True when the look input is a pointer distance (mouse), false when it is a stick rate")]
+    public bool lookIsPointerDelta;
 
     /// <summary>
     /// Description:
@@ -72,6 +74,10 @@ public class InputManager : MonoBehaviour
         Vector2 inputVector = context.ReadValue<Vector2>();
         horizontalLookAxis = inputVector.x;
         verticalLookAxis = inputVector.y;
+        if (context.control != null)
+        {
+            lookIsPointerDelta = context.control.device is Pointer;
+        }
     }
 
     [Header("Player Fire Input")]

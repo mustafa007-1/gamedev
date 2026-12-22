@@ -99,7 +99,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 20
-  lookSpeed: 20
+  lookSpeed: 5
   jumpPower: 8
   gravity: 9.81
   jumpTimeLeniency: 0
