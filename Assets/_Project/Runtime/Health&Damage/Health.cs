@@ -159,6 +159,30 @@ public class Health : MonoBehaviour
     }
 
     /// <summary>
+    /// The health that a hit on this collider damages: the owner of a creature's hit area, otherwise the nearest
+    /// Health above the collider, otherwise one on the collider's rigidbody. Null when the collider has no health.
+    /// </summary>
+    public static Health FindFor(Collider hit)
+    {
+        if (hit == null)
+        {
+            return null;
+        }
+        // A collider that is hit is active, so including inactive objects only matters for prefab assets.
+        CreatureHitArea area = hit.GetComponentInParent<CreatureHitArea>(true);
+        if (area != null && area.owner != null)
+        {
+            return area.owner;
+        }
+        Health health = hit.GetComponentInParent<Health>(true);
+        if (health == null && hit.attachedRigidbody != null)
+        {
+            health = hit.attachedRigidbody.GetComponent<Health>();
+        }
+        return health;
+    }
+
+    /// <summary>
     /// Description:
     /// Applies damage to the health unless the health is invincible.
     /// Input:

@@ -12,7 +12,8 @@ namespace CreatureModelTools
     /// Gives the five insect enemies animated creatures from Quaternius' Easy Animated Enemy Pack (CC0): spiders on the
     /// ground, wasps in the air, the Hive Queen as a big wasp. Everything that makes them play is kept: the Enemy and
     /// attacker scripts, colliders, NavMesh agents, health and ragdoll. Only the old meshes' renderers are removed
-    /// (see OldModelParts); their objects stay.
+    /// (see OldModelParts); their objects stay. Each creature also gets a hit area fitted to its own mesh
+    /// (see CreatureHitAreaBuilder), so shots land where it is drawn.
     /// Each creature gets an animator controller driven by the Enemy's own idle / move / attack booleans, and a death
     /// animation started by RagdollHandler. Safe to run again: it replaces what it added before.
     /// </summary>
@@ -110,7 +111,11 @@ namespace CreatureModelTools
             ConfigureModelImport(KitFolder + "/Spider.fbx");
             ConfigureModelImport(KitFolder + "/Wasp.fbx");
 
-            var log = new List<string>();
+            var log = new List<string>
+            {
+                CreatureHitAreaBuilder.ConfigureLayers(),
+                CreatureHitAreaBuilder.MovePlayerProjectiles(),
+            };
             foreach (CreatureSwap swap in Swaps)
             {
                 log.Add(SwapOne(swap));
@@ -216,8 +221,14 @@ namespace CreatureModelTools
                     death = "death animation" + (ragdoll.attachOnDeath != null ? ", falls with '" + ragdoll.attachOnDeath.name + "'" : "");
                 }
 
+                // Shots land on the creature's outline, not on the old model's hidden colliders.
+                Health health = root.GetComponentInChildren<Health>(true);
+                CreatureHitAreaBuilder.Build(model, health);
+                int movedColliders = CreatureHitAreaBuilder.KeepOldBodyOutOfShots(root, wrapper.transform);
+
                 PrefabUtility.SaveAsPrefabAsset(root, swap.Prefab);
-                return string.Format("{0}: {1} ({2}); {3}.", swap.Name, swap.Model, death, hidden);
+                return string.Format("{0}: {1} ({2}); {3}; hit area from its skinned mesh, {4} old colliders moved out of shots.",
+                    swap.Name, swap.Model, death, hidden, movedColliders);
             }
             finally
             {
