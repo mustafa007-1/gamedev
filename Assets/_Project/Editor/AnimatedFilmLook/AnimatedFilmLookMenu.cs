@@ -142,7 +142,12 @@ namespace AnimatedFilmLookTools
         private static void RevertMaterials()
         {
             int reverted = AnimatedFilmMaterialConverter.RevertAll();
-            Report(new List<string> { "Materials switched back to their original URP shader: " + reverted });
+            Report(new List<string>
+            {
+                "Materials switched back to their original URP shader: " + reverted,
+                "Materials inside model files keep the stylized shader while AnimatedFilmModelMaterialPostprocessor.cs exists. " +
+                "Delete that file and reimport the models to switch them back too.",
+            });
         }
 
         private static string StyleAllBuildScenes()

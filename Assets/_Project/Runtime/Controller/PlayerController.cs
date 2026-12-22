@@ -19,7 +19,7 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Seconds to reach full speed, or to stop, on the ground. 0 is instant.")]
     public float groundAccelerationTime = 0.08f;
     [Tooltip("Seconds to reach full speed, or to stop, in the air. 0 is instant.")]
-    public float airAccelerationTime = 0.25f;
+    public float airAccelerationTime = 0.1f;
 
     [Header("Jump Timing")]
     public float jumpTimeLeniency = 0.1f;
@@ -70,6 +70,7 @@ public class PlayerController : MonoBehaviour
             {
                 inGameObject.SetActive(false);
             }
+            moveDirection = Vector3.zero; // respawn standing still
             return;
         }
         else
@@ -138,6 +139,13 @@ public class PlayerController : MonoBehaviour
         moveDirection.y -=  gravity * Time.deltaTime;
 
         controller.Move(moveDirection * Time.deltaTime);
+        // Keep only the speed the controller really moved at, so running into a wall doesn't store speed into it.
+        if (Time.deltaTime > 0f)
+        {
+            Vector3 actual = controller.velocity;
+            moveDirection.x = actual.x;
+            moveDirection.z = actual.z;
+        }
     }
 
     void processRotation()

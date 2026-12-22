@@ -112,7 +112,7 @@ MonoBehaviour:
   jumpPower: 8
   gravity: 9.81
   groundAccelerationTime: 0.08
-  airAccelerationTime: 0.25
+  airAccelerationTime: 0.1
   jumpTimeLeniency: 0
   timeToStopBeingLenient: 0
   playerShooter: {fileID: 7472951860775062163}

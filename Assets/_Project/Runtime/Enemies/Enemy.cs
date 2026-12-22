@@ -93,9 +93,10 @@ public class Enemy : MonoBehaviour
     protected virtual void Setup()
     {
         enemyRigidbody = GetComponent<Rigidbody>();
-        if (enemyRigidbody != null)
+        // Movement runs at the physics rate; interpolate so it looks smooth at any frame rate.
+        // Not for NavMesh-driven enemies: the agent writes the transform itself and would fight the interpolation.
+        if (enemyRigidbody != null && GetComponent<UnityEngine.AI.NavMeshAgent>() == null)
         {
-            // Movement runs at the physics rate; interpolate so it looks smooth at any frame rate.
             enemyRigidbody.interpolation = RigidbodyInterpolation.Interpolate;
         }
         if (attacker == null)
