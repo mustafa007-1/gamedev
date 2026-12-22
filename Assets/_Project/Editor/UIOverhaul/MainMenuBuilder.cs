@@ -282,7 +282,7 @@ namespace UIOverhaulTools
             y -= 18f;
             CreditsHeading(panel, "ALSO", ref y);
             CreditsLine(panel, "Fonts: Fredoka and Nunito (SIL Open Font License)", ref y);
-            CreditsLine(panel, "Blaster models: Kenney, kenney.nl (CC0)", ref y);
+            CreditsLine(panel, "Models: Kenney blasters, Quaternius creatures (CC0)", ref y);
             CreditsLine(panel, "Made with Unity", ref y);
 
             UIFactory.SetNavigation(back, null, null, null, null);
