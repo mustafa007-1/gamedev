@@ -20,6 +20,10 @@ Hivewreck (working title: *Insect Planet*) is a 3D first-person shooter for Wind
 
 _The main menu with the painted terrain, light rig and colour grade, captured in Unity 6000.3.29f1. More screens are in [Interface](#interface)._
 
+![Eight seconds of Level 1: spiders and wasps close in while the player strafes and fires the pistol](docs/gameplay.gif)
+
+_Eight seconds of Level 1 in Play Mode, recorded by `GameplayRecorder` (see [Record the gameplay GIF](#record-the-gameplay-gif)). An autopilot plays through the game's own input: it walks, aims with the mouse-look maths and fires. The player was made invincible for the clip._
+
 ---
 
 ## Contents
@@ -67,8 +71,8 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 | Measure | Value | Condition / how it was measured |
 |---|---|---|
 | **Scripts that compile** | **0 errors, 0 warnings** | Every script in `Assets/_Project` (79 game scripts plus editor tools and tests), compiled by Unity 6000.3.29f1 in batch mode |
-| Lines of game code | 8,381 | All 79 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
-| **Automated tests** | **31 of 31 pass** | Unity Test Framework, EditMode, run in batch mode on Unity 6000.3.29f1 |
+| Lines of game code | 8,405 | All 79 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
+| **Automated tests** | **54 of 54 pass** | Unity Test Framework, EditMode, run in batch mode on Unity 6000.3.29f1 |
 | **UI focus check** | **Pass on all 10 screens** | `UIOverhaulCapture`: every screen with controls (9; the HUD has none) opens with one selected, and no explicit navigation leaves the screen |
 | Playable scenes | 4 | Main menu plus 3 levels, all enabled in Build Settings |
 | Enemies placed in levels | Level 1: 40 · Level 2: 1 boss · Level 3: 8 | Counted from prefab instances in the scene files; spawners add more during play |
@@ -77,13 +81,14 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 | **Terrain layers repainted** | **8 of 8** | The shared terrain layers used by all four terrains, repainted by `AnimatedFilmTerrainStyler` |
 | **Materials switched to the stylized shader** | **First version: 0 · Now: all opaque game materials** | 68 `.mat` files converted by the tool, plus every material inside the game's model files, switched as they import. 1 transparent material stays on URP. |
 | **Guns with new models** | **3 of 3** | Pistol, shotgun and electro gun use Kenney Blaster Kit models (CC0); stats, fire points and animators unchanged |
+| **Enemies with new models** | **5 of 5** | Spiders and wasps from Quaternius' Easy Animated Enemy Pack (CC0), with idle, move, attack and death animations; behaviour, colliders and ragdolls unchanged |
 
 ---
 
 ## Features
 
 - **Three levels and a boss:** a main menu, three levels and the Hive Queen boss in Level 2, with victory and defeat screens.
-- **Five enemy types:** ground melee, ground shooter, flying shooter, flying self-destructing, and the boss. Enemies can need line of sight before they move or attack.
+- **Five enemy types:** ground melee, ground shooter, flying shooter, flying self-destructing, and the boss. Spiders walk the ground and wasps fly, each with idle, move, attack and death animations; see [Levels and enemies](#levels-and-enemies). Enemies can need line of sight before they move or attack.
 - **Spawners:** four spawner prefabs create enemies during play.
 - **Three player weapons:** pistol, shotgun (20 pellets per shot) and electro gun, with chunky toy-blaster models from the Kenney Blaster Kit and matching HUD icons. You switch with `1` / `2`, the mouse wheel or gamepad shoulder buttons.
 - **Ammo, health and lives:** pickups for ammo (one type per weapon), health, extra lives and keys.
@@ -121,7 +126,9 @@ The first version is the Unity 2020.1 game shown in `Screenshots/` (the scene ca
 | The player reached full speed, and stopped, in a single frame. | `MovementMath.Accelerate` eases to full speed in 0.08 s on the ground and 0.1 s in the air. |
 | Enemy and projectile rigidbodies were not interpolated, so they juddered between physics steps at high frame rates. | Both use `RigidbodyInterpolation.Interpolate`. |
 | Projectiles are triggers, which get no continuous collision, so a fast shot could skip past a thin target. | Each physics step `Projectile.SweptStep` casts ahead and stops on the first target it would pass. Walls without `Health` still let shots through as before. |
-| Guns were thin, untextured placeholder meshes, and the HUD showed a flat orange outline. | Kenney Blaster Kit models fitted to each gun's old size and fire point, with HUD icons rendered from the models. The old meshes are switched off, not deleted. |
+| Guns were thin, untextured placeholder meshes, and the HUD showed a flat orange outline. | Kenney Blaster Kit models fitted to each gun's old size and fire point, with HUD icons rendered from the models. The old meshes' renderers are removed; their objects and the gun animator stay. |
+| After the gun swap the old pistol reappeared, large, whenever it fired: its idle and shoot animations switch its renderers back on, so switching them off was not enough. | The swap tools remove the old renderers instead, and a test fails if any animation could switch an old mesh back on. Found by watching the recorded gameplay. |
+| The insects were the team's first low-poly models, and for three of the five the `Enemy` script drove no animation (their idle, move and attack names were blank). | Animated spiders and wasps from Quaternius' Easy Animated Enemy Pack (CC0), driven by the enemies' own idle, move and attack states, plus a death animation when the ragdoll starts. |
 
 Earlier versions of every changed file are in the Git history.
 
@@ -173,6 +180,26 @@ Counts come from prefab instances in each scene file. Spawners create more enemi
 | Ammo pickups (all types) | 21 | 6 | 8 |
 | Keycards | 2 | 0 | 1 |
 
+### Creature models
+
+![The five enemies, left to right: ground melee spider, ground shooter spider, flying shooter wasp, self-destructing wasp, Hive Queen](docs/creatures.png)
+
+| Enemy | Prefab | Model (Quaternius Easy Animated Enemy Pack) | Colour |
+|---|---|---|---|
+| Ground melee | `GroundMelee.prefab` | Spider | Original (charcoal, red eyes) |
+| Ground shooter | `GroundShooterEnemy.prefab` | Spider | Teal |
+| Flying shooter | `FlyingShooterEnemy.prefab` | Wasp | Original (yellow and black) |
+| Flying self-destructing | `FlyingSelfDestructingEnemy.prefab` | Wasp | Ember orange |
+| Boss (Hive Queen) | `Boss.prefab` | Wasp | Violet |
+
+`Tools → Creature Models → Swap In Quaternius Creatures` (`Assets/_Project/Editor/CreatureModels/CreatureModelSwapper.cs`) does the swap and can be run again:
+
+- **Fit:** it scales each creature to the old model's largest size. Spiders stand on the old model's feet; wasps sit at its centre. A `Creature Model` object keeps that place and size, so a re-run gives the same result.
+- **Animation:** it builds an animator controller per enemy in `Content/Animation/Creatures/`. The enemy's own idle, move and attack states drive it, so `Enemy.cs` is unchanged. Wasps use their flying loop for idle and move.
+- **Death:** `RagdollHandler` gained an optional death animator. When the ragdoll starts it plays the creature's death animation and hangs the model on the body part that falls.
+- **What stays:** the old ragdoll parts, colliders, NavMesh agents and attack points stay, so the gameplay is unchanged. Only the old meshes' renderers are removed.
+- **Colours:** tinted copies of the models' materials go in `Content/Materials/Creatures/`. The models' own materials are switched to the stylized shader on import, and the copies keep it.
+
 ---
 
 ## Weapons and player
@@ -191,7 +218,7 @@ These values come from the weapon prefabs. `Shooter.prefab` turns on ammo use fo
 | Shotgun | `blaster-q` | `Art/UI/WeaponIcons/ShotgunIcon.png` |
 | Electro gun | `blaster-d` | `Art/UI/WeaponIcons/ElectroGunIcon.png` |
 
-`Tools → Gun Models → Swap In Kenney Blasters` (`Assets/_Project/Editor/GunModels/GunModelSwapper.cs`) fits each model to the old gun: barrel on the old gun's longest axis, scaled to fit its length and height (then to 65 %, because the blocky models read larger on screen), and the front placed where the old barrel ended so shots still leave the muzzle. It also renders the HUD icons. Running it again replaces its own model.
+`Tools → Gun Models → Swap In Kenney Blasters` (`Assets/_Project/Editor/GunModels/GunModelSwapper.cs`) fits each model to the old gun: barrel on the old gun's longest axis, scaled to fit its length and height (then to 65 %, because the blocky models read larger on screen), and the front placed where the old barrel ended so shots still leave the muzzle. It also renders the HUD icons. It removes the old meshes' renderers rather than switching them off, because the old pistol's animations switch them back on. Running it again replaces its own model in the place the first run fitted.
 
 | Player setting | Value |
 |---|---|
@@ -342,8 +369,8 @@ SpaceShooter/
 ├── Assets/
 │   ├── _Project/
 │   │   ├── Runtime/             # Gameplay systems and 77 C# scripts
-│   │   ├── Editor/              # Project-owned Unity Editor automation (art style, UI builder, gun models)
-│   │   ├── Tests/Editor/        # EditMode tests for settings, progress, screen history and gameplay maths
+│   │   ├── Editor/              # Project-owned Unity Editor automation (art style, UI builder, gun and creature models, gameplay recorder)
+│   │   ├── Tests/Editor/        # EditMode tests for settings, progress, screen history, gameplay maths and the swapped models
 │   │   └── Content/
 │   │       ├── Scenes/          # MainMenu, Level1, Level2, Level3
 │   │       ├── Prefabs/         # Player, enemies, guns, pickups, environment, lights, UI
@@ -358,8 +385,9 @@ SpaceShooter/
 │   ├── ExternalDependencyManager/
 │   ├── Plugins/
 │   └── UniversalRenderPipelineAssets/  # URP quality settings and presets the project uses
-├── docs/                        # Logo, icon and screenshots used in this README
-├── Tools/Logo/make_logo.py      # Script that draws the logo and icon (new)
+├── docs/                        # Logo, icon, gameplay GIF and images used in this README
+├── Tools/Logo/make_logo.py      # Script that draws the logo and icon
+├── Tools/Media/frames_to_gif.py # Turns recorded gameplay frames into docs/gameplay.gif
 ├── Screenshots/                 # Original scene screenshots; UI/ holds the interface captures
 ├── Packages/manifest.json       # Unity package list
 └── ProjectSettings/             # Unity project settings (Unity version, quality, input)
@@ -420,6 +448,23 @@ Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.Animate
 
 Run **Build Full UI** with `-forceThumbnails` afterwards so the level cards show the new look.
 
+### Record the gameplay GIF
+
+`Tools → Media → Record Gameplay Frames` (`Assets/_Project/Editor/Media/GameplayRecorder.cs`) works like this:
+
+- It opens Level 1 and enters Play Mode at a fixed 15 frames per second.
+- An autopilot then plays through `InputManager`: it heads for the nearest bug or hive, turns with the same maths as mouse look, strafes and fires when on target.
+- Recording starts once a bug is within 35 m (or after 40 s). It saves 8 seconds of the player camera, with the HUD, to `Logs/GameplayFrames/`.
+- The player is invincible for the recording. Nothing in the project is changed.
+
+```bash
+# Unity must not have the project open; leave out -quit, the recorder exits by itself
+Unity.exe -batchmode -projectPath . -executeMethod MediaTools.GameplayRecorder.RecordFromCommandLine
+
+# Needs Pillow (pip install pillow)
+python Tools/Media/frames_to_gif.py Logs/GameplayFrames docs/gameplay.gif --width 600 --fps 15
+```
+
 ---
 
 ## Deployment
@@ -445,13 +490,14 @@ Unity.exe -batchmode -projectPath . -executeMethod UIOverhaulTools.UIOverhaulCap
 | Script compile (Unity 6000.3.29f1) | Game scripts, editor tools and tests | all in `Assets/_Project` | 0 errors, 0 warnings |
 | EditMode tests (`Assets/_Project/Tests/Editor/UILogicTests.cs`) | Settings load, save, clamp and reset; best scores per level; results formatting; next-level order; resolution list; screen history; level unlock order | 1 | 25 of 25 pass |
 | EditMode tests (`Assets/_Project/Tests/Editor/GameplayTests.cs`) | Mouse look the same at 60 and 240 fps and unchanged at 60 fps; stick look as a rate per second; movement easing reaches full speed in the set time; projectile sweep stops at a target with `Health` and not at a wall | 1 | 6 of 6 pass |
+| EditMode tests (`Assets/_Project/Tests/Editor/ModelSwapTests.cs`) | For the 5 enemy and 3 gun prefabs: each enemy's animator has the booleans its `Enemy` sets and a clip in every state; the death state is reachable and plays on the new model; no old mesh draws, and no animation can switch one back on | 1 | 23 of 23 pass |
 | UI focus check (`UIOverhaulCapture`) | All 10 screens: each screen with controls opens with one selected (the HUD has none); explicit navigation stays on the screen; every button has an action | 2 scenes | Pass |
 
 What this does **not** cover:
 
 - The stylized shader on a phone. It renders in the editor captures on Windows (no magenta, banded shading), but no mobile GPU was tried.
 - The shotgun and electro gun models in a running game. Only the pistol, which is equipped at the start, appears in the captures; the other two were fitted by the same code.
-- Gameplay behaviour. The interface was built and captured in the editor on Unity 6, but the game was not played through in play mode after the upgrade.
+- Gameplay beyond the recorded clip. The gameplay recorder plays 8 seconds of Level 1 in Play Mode with the new creatures and guns. No level has been played through to the end on Unity 6, and no creature's death animation has been watched in play.
 - Unlocking in a real run. The unlock rules are tested; clearing a level in play and seeing the next card open was not tried.
 
 ---
@@ -460,11 +506,12 @@ What this does **not** cover:
 
 - **No current build:** no build has been made with Unity 6 yet, so the game can only be played in the editor until one is made. Publishing builds as GitHub Release assets would keep them out of the repository.
 - **Saved progress resets after the rename (Windows):** the Windows player stores `PlayerPrefs` under the company and product name, so after changing `3DFPS` to `Hivewreck` the game starts with a fresh high score and lives.
-- **Few gameplay tests:** 6 tests cover look, movement easing and the projectile sweep; the other 25 cover the interface and level unlocking. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
+- **Few gameplay tests:** 6 tests cover look, movement easing and the projectile sweep, and 23 check the swapped models' wiring; the other 25 cover the interface and level unlocking. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
 - **Interface not played with a real gamepad:** the focus check runs in the editor. Moving through every menu with a gamepad in a running game is still to do.
 - **Some scenery lets shots through:** as before, a projectile stops only at a collider with a `Health` component. Walls and rocks meant to block shots carry an always-invincible `Health`; scenery without one lets shots pass. Giving every blocking piece a `Health` would close the gaps.
 - **Mobile performance unknown:** post-processing and the extra shader work have not been measured on a phone, and the Google Mobile Ads plugin suggests a mobile target was planned.
-- **Enemy and level models unchanged:** the guns have new models, but the insects and level pieces keep their shapes and get the new look through materials, light and motion. The insects have ragdolls and animations rigged to their current models, so replacing them is a larger job. Rounder shapes would be the next step toward the full style.
+- **Level models unchanged:** the guns and enemies have new models, but the level pieces keep their shapes and get the new look through materials, light and motion. Rounder shapes would be the next step toward the full style.
+- **Ragdolls still use the old shapes:** the hidden old parts still carry the colliders and the ragdoll, so the hit areas follow the old insects' shapes and may not match a creature's outline exactly. Fitting colliders to the new models would fix this. On death the creature plays its death animation while riding the falling ragdoll body. An enemy that dies in the middle of a squash keeps that squash as it falls, so it can look slightly sheared.
 
 ---
 
@@ -491,6 +538,7 @@ Third-party items in the project keep their own licences and are not covered by 
 | Nunito font (body text and HUD) | `Assets/_Project/Content/Art/UI/Fonts/Nunito-Bold.ttf` | SIL Open Font License 1.1 (`Fonts/Nunito-OFL.txt`); a fixed-weight cut of the variable font from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nunito) |
 | Sofachrome font (logo lettering) | `Assets/_Project/Content/Art/UI/sofachrome rg.ttf` | The font author's licence; source in `Assets/_Project/Content/Art/UI/Font Source.txt` |
 | Kenney Blaster Kit 2.1 (gun models) | `Assets/_Project/Content/Art/ThirdParty/KenneyBlasterKit/` | CC0 1.0, public domain (`KenneyBlasterKit/License.txt`); from [kenney.nl](https://kenney.nl/assets/blaster-kit). Credit is not required, but it is given in the game's credits. |
+| Quaternius Easy Animated Enemy Pack (spider and wasp models) | `Assets/_Project/Content/Art/ThirdParty/QuaterniusEasyEnemies/` | CC0 1.0, public domain (`QuaterniusEasyEnemies/License.txt`); from [quaternius.itch.io](https://quaternius.itch.io/animated-easy-enemies). Credit is not required, but it is given in the game's credits. |
 | URP settings and presets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package content (the unused URP sample scene and assets were removed) |
 
 ---
