@@ -66,9 +66,9 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 
 | Measure | Value | Condition / how it was measured |
 |---|---|---|
-| **Scripts that compile** | **0 errors, 0 warnings** | Every script in `Assets/_Project` (77 game scripts plus editor tools and tests), compiled by Unity 6000.3.29f1 in batch mode |
-| Lines of game code | 8,239 | All 77 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
-| **Automated tests** | **25 of 25 pass** | Unity Test Framework, EditMode, run in batch mode on Unity 6000.3.29f1 |
+| **Scripts that compile** | **0 errors, 0 warnings** | Every script in `Assets/_Project` (79 game scripts plus editor tools and tests), compiled by Unity 6000.3.29f1 in batch mode |
+| Lines of game code | 8,381 | All 79 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
+| **Automated tests** | **31 of 31 pass** | Unity Test Framework, EditMode, run in batch mode on Unity 6000.3.29f1 |
 | **UI focus check** | **Pass on all 10 screens** | `UIOverhaulCapture`: every screen with controls (9; the HUD has none) opens with one selected, and no explicit navigation leaves the screen |
 | Playable scenes | 4 | Main menu plus 3 levels, all enabled in Build Settings |
 | Enemies placed in levels | Level 1: 40 · Level 2: 1 boss · Level 3: 8 | Counted from prefab instances in the scene files; spawners add more during play |
@@ -77,7 +77,8 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 | WebGL build size | 54 MiB | `Build/WebGL`, Gzip compression, measured with `du` |
 | **Active directional lights** | **First version: 6 · Now: 3** | `Lights.prefab` after `Tools → Animated Film Look`, applied on this branch |
 | **Terrain layers repainted** | **8 of 8** | The shared terrain layers used by all four terrains, repainted by `AnimatedFilmTerrainStyler` |
-| **Materials switched to the stylized shader** | **First version: 0 · Now: 68** | 68 opaque URP Lit materials found in the project. Applied only after running the tool. **Not yet run.** |
+| **Materials switched to the stylized shader** | **First version: 0 · Now: all opaque game materials** | 68 `.mat` files converted by the tool, plus every material inside the game's model files, switched as they import. 1 transparent material stays on URP. |
+| **Guns with new models** | **3 of 3** | Pistol, shotgun and electro gun use Kenney Blaster Kit models (CC0); stats, fire points and animators unchanged |
 
 ---
 
@@ -86,14 +87,15 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 - **Three levels and a boss:** a main menu, three levels and the Hive Queen boss in Level 2, with victory and defeat screens.
 - **Five enemy types:** ground melee, ground shooter, flying shooter, flying self-destructing, and the boss. Enemies can need line of sight before they move or attack.
 - **Spawners:** four spawner prefabs create enemies during play.
-- **Three player weapons:** pistol, shotgun (20 pellets per shot) and electro gun. You switch with `1` / `2`, the mouse wheel or gamepad shoulder buttons.
+- **Three player weapons:** pistol, shotgun (20 pellets per shot) and electro gun, with chunky toy-blaster models from the Kenney Blaster Kit and matching HUD icons. You switch with `1` / `2`, the mouse wheel or gamepad shoulder buttons.
 - **Ammo, health and lives:** pickups for ammo (one type per weapon), health, extra lives and keys.
 - **Keys and gates:** key and keycard pickups go onto a key ring that opens matching doors.
 - **Checkpoints:** a checkpoint moves the player's respawn point.
 - **Saved progress:** score, high score, lives and health are stored in `PlayerPrefs`.
 - **Levels unlock in order:** Level 1 is always open. Clearing it opens Level 2, and clearing Level 2 opens Level 3. A locked card shows a padlock and says which level to clear first.
 - **Keyboard, mouse and gamepad:** all input goes through the Unity Input System.
-- **Animated-film art style (partly applied):** painted terrain, a warm key / cool fill light rig, lavender haze, a new sky and a colour grade are applied to every scene. The stylized material shader and squash-and-stretch are written but not yet applied. See [Animated-film art style](#animated-film-art-style).
+- **Animated-film art style:** painted terrain, a warm key / cool fill light rig, lavender haze, a new sky and a colour grade in every scene; the stylized shader on every opaque material, models included; squash and stretch on enemies and spawners. See [Animated-film art style](#animated-film-art-style).
+- **Smoother controls:** mouse look no longer depends on frame rate, movement eases in and out instead of snapping, and enemies and projectiles are interpolated between physics steps.
 - **Name and logo:** the game is now called Hivewreck. The logo is the main-menu title, the app icon and a splash-screen logo. See [Name and logo](#name-and-logo).
 - **New interface:** a rebuilt main menu, level select, settings, how-to-play, credits, pause and results screens, and a new HUD. Every screen works with a gamepad. See [Interface](#interface).
 
@@ -116,6 +118,12 @@ The first version is the one in `Build/` and `Screenshots/`. These changes were 
 | On a 21:9 screen the main menu's best-score line ran into the Quit button. | The UI canvas scales by height, so every aspect ratio keeps the full 1080 units of height. |
 | Every level could be started from Level Select. | Levels unlock in order (see [Features](#features)). |
 | The project was on Unity 2020.1.0f1 with URP 8.2. | It now runs on Unity 6000.3.29f1 (Unity 6.3) with URP 17.3. Obsolete API calls were updated. |
+| Mouse look multiplied the per-frame mouse movement by `Time.deltaTime`, so turning got slower as the frame rate went up. | `LookMath.Degrees` uses the mouse movement as it comes (it is already per frame) and turns gamepad sticks at a rate per second. At 60 fps the mouse feels the same as before. |
+| Level 3's player turned 4× faster sideways than up and down (`lookSpeed` 20 on the prefab, 5 in Levels 1–2). | The player prefab uses 5, matching the other levels and the vertical look. |
+| The player reached full speed, and stopped, in a single frame. | `MovementMath.Accelerate` eases to full speed in 0.08 s on the ground and 0.1 s in the air. |
+| Enemy and projectile rigidbodies were not interpolated, so they juddered between physics steps at high frame rates. | Both use `RigidbodyInterpolation.Interpolate`. |
+| Projectiles are triggers, which get no continuous collision, so a fast shot could skip past a thin target. | Each physics step `Projectile.SweptStep` casts ahead and stops on the first target it would pass. Walls without `Health` still let shots through as before. |
+| Guns were thin, untextured placeholder meshes, and the HUD showed a flat orange outline. | Kenney Blaster Kit models fitted to each gun's old size and fire point, with HUD icons rendered from the models. The old meshes are switched off, not deleted. |
 
 Originals of the edited scripts are in `_StyleBackup/Scripts/`.
 
@@ -179,9 +187,17 @@ Counts come from prefab instances in each scene file. Spawners create more enemi
 
 These values come from the weapon prefabs. `Shooter.prefab` turns on ammo use for two of the three weapons.
 
+| Weapon | Model (Kenney Blaster Kit) | HUD icon |
+|---|---|---|
+| Pistol | `blaster-c` | `Art/UI/WeaponIcons/PistolIcon.png` |
+| Shotgun | `blaster-q` | `Art/UI/WeaponIcons/ShotgunIcon.png` |
+| Electro gun | `blaster-d` | `Art/UI/WeaponIcons/ElectroGunIcon.png` |
+
+`Tools → Gun Models → Swap In Kenney Blasters` (`Assets/_Project/Editor/GunModels/GunModelSwapper.cs`) fits each model to the old gun: barrel on the old gun's longest axis, scaled to fit its length and height (then to 65 %, because the blocky models read larger on screen), and the front placed where the old barrel ended so shots still leave the muzzle. It also renders the HUD icons. Running it again replaces its own model.
+
 | Player setting | Value |
 |---|---|
-| Move speed | 20 |
+| Move speed | 20, reached in 0.08 s on the ground and 0.1 s in the air |
 | Jump power | 8 (double jump allowed; the late-jump window is set to 0 s on the player prefab) |
 | Health | starts at 3, maximum 5 |
 | Lives | starts at 3, maximum 5 |
@@ -192,12 +208,13 @@ These values come from the weapon prefabs. `Shooter.prefab` turns on ammo use fo
 
 ## Animated-film art style
 
-This adds a look inspired by modern Disney-style CG feature animation: soft light, coloured shadows and springy motion. It uses only general art-style techniques and no characters, logos or assets from any film. The light rig, painted terrain, sky, fog and colour grade are **applied to all four scenes**. The material converter and prefab setup have **not been run yet**.
+This adds a look inspired by modern Disney-style CG feature animation: soft light, coloured shadows and springy motion. It uses only general art-style techniques and no characters, logos or assets from any film. The light rig, painted terrain, sky, fog, colour grade, stylized materials and squash and stretch are **applied**.
 
 | Part | File | What it does |
 |---|---|---|
 | Stylized shader | `Assets/_Project/Content/Shaders/AnimatedFilm/AnimatedFilmLit.shader` | Soft wrapped light, lavender shadows, a warm glow where light turns to shadow, a soft rim light and small soft highlights. Uses URP Lit property names, so materials can be switched back. |
-| Material converter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmMaterialConverter.cs` | Switches opaque URP Lit and Simple Lit `.mat` files to the new shader and records the original shader so the change can be reverted. Skips transparent materials. |
+| Material converter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmMaterialConverter.cs` | Switches opaque URP Lit and Simple Lit `.mat` files in `Assets/_Project` to the new shader and records the original shader so the change can be reverted. Skips transparent materials. |
+| Model materials | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmModelMaterialPostprocessor.cs` | Materials inside model files can't be edited as files, and extracting them would break the prefabs that point at them, so this import postprocessor switches them to the new shader as the models under `Content/Art/` import. Delete it and reimport to go back. |
 | Scene styler | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmSceneStyler.cs` | Key/fill/bounce lights, a blue-to-warm ambient gradient, distance fog, a sky material and a colour grade (bloom, saturation, warm white balance, split toning, vignette). |
 | Terrain painter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmTerrainStyler.cs` | Generates a tileable painted texture for each of the 8 terrain layers (apricot sand with ripple crests, rose-clay dirt, terracotta cliffs in bands) into `Art/Terrain Textures and Layers/Painted/`, and removes the photographic normal maps. The layers are changed in place, so every level keeps its painted layout. |
 | Prefab setup | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmPrefabSetup.cs` | Adds `SquashStretch` to enemies and spawners that can take damage, and turns on post-processing for the player camera. |
@@ -266,7 +283,7 @@ _Captured in Unity 6000.3.29f1 at 1920 × 1080 by `Tools → Hivewreck UI → Ca
 | Level select | One card per level with a picture of the level and its best score, or "Not cleared yet". Levels 2 and 3 show a padlock and "Clear Level 1 first" / "Clear Level 2 first" until the level before them is cleared; a locked card can be selected but not started. |
 | Settings | Master and music volume, look sensitivity, invert look, fullscreen, resolution, and Reset. Values are saved in `PlayerPrefs` and applied at start-up. |
 | How to play | Keyboard and gamepad controls, and the goal of each level |
-| Credits | Team, course and font credits |
+| Credits | Team, course, font and gun-model credits |
 | Pause | Resume, Settings, Restart, Main Menu, Quit, over a blurred copy of the frame |
 | Level cleared / Wrecked | Score for the level, best score, kills and time, with Next Level, Restart or Retry, and Main Menu. A "New best" tag shows when you beat your best score. |
 | HUD | Health ring (turns coral and pulses below 30 %), lives, score and best score, weapon and ammo, a coral flash when you take damage, and the boss bar in Level 2 |
@@ -314,7 +331,7 @@ From `Assets/_Project/Content/Prefabs/Input/InputActions.inputactions`:
 | Rendering | Universal Render Pipeline 17.3.0 (Forward path), Shader Graph (effect shaders), HLSL (stylized shader) |
 | Input | Unity Input System 1.20.1 |
 | UI | Unity UI (uGUI) 2.0.0 with legacy `Text`; fonts Fredoka and Nunito |
-| Other packages | Timeline 1.8.13, Unity Test Framework 1.6.0 (25 EditMode tests) |
+| Other packages | Timeline 1.8.13, Unity Test Framework 1.6.0 (31 EditMode tests) |
 | Third-party plugin | Google Mobile Ads Unity plugin (imported; no game script calls it) |
 | Builds | Windows (x86 player), WebGL (Gzip) |
 
@@ -327,8 +344,8 @@ SpaceShooter/
 ├── Assets/
 │   ├── _Project/
 │   │   ├── Runtime/             # Gameplay systems and 77 C# scripts
-│   │   ├── Editor/              # Project-owned Unity Editor automation (art style, UI builder)
-│   │   ├── Tests/Editor/        # EditMode tests for settings, progress and screen history
+│   │   ├── Editor/              # Project-owned Unity Editor automation (art style, UI builder, gun models)
+│   │   ├── Tests/Editor/        # EditMode tests for settings, progress, screen history and gameplay maths
 │   │   └── Content/
 │   │       ├── Scenes/          # MainMenu, Level1, Level2, Level3
 │   │       ├── Prefabs/         # Player, enemies, guns, pickups, environment, lights, UI
@@ -395,17 +412,20 @@ python -m http.server 8000
 | Command | What it does |
 |---|---|
 | `Tools → Animated Film Look → Convert Whole Project` | Runs the steps below (materials, lights, terrain, prefabs, scenes) and saves the scenes listed in Build Settings |
-| `Steps → 1. Convert Materials` | Switches opaque URP Lit materials to the stylized shader |
+| `Steps → 1. Convert Materials` | Switches opaque URP Lit materials to the stylized shader and reimports the models |
 | `Steps → 2. Restyle Lights Prefab` | Rebuilds `Lights.prefab` as key/fill/bounce lights |
 | `Steps → 3. Add Squash & Stretch + Camera Post-Processing to Prefabs` | Adds `SquashStretch` to damageable enemies and spawners, and turns on post-processing for prefab cameras |
 | `Steps → 4. Style Open Scene` | Ambient light, fog, sky and colour grade for the open scene only, without saving |
 | `Steps → 5. Repaint Terrain Layers` | Regenerates the painted terrain textures and applies them to the 8 terrain layers |
-| `Revert Materials to URP` | Switches converted materials back to their original URP shader |
+| `Revert Materials to URP` | Switches converted `.mat` files back to their original URP shader (model materials follow the postprocessor) |
 
 The scene ambiance alone (lights, terrain, sky, fog and grade, without touching materials or prefabs) can be applied from the command line, which is how this branch was styled:
 
 ```bash
 Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ApplyAmbianceFromCommandLine
+
+# Materials and prefabs (steps 1 and 3)
+Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ConvertMaterialsFromCommandLine
 ```
 
 Run **Build Full UI** with `-forceThumbnails` afterwards so the level cards show the new look.
@@ -434,11 +454,13 @@ Unity.exe -batchmode -projectPath . -executeMethod UIOverhaulTools.UIOverhaulCap
 |---|---|---|---|
 | Script compile (Unity 6000.3.29f1) | Game scripts, editor tools and tests | all in `Assets/_Project` | 0 errors, 0 warnings |
 | EditMode tests (`Assets/_Project/Tests/Editor/UILogicTests.cs`) | Settings load, save, clamp and reset; best scores per level; results formatting; next-level order; resolution list; screen history; level unlock order | 1 | 25 of 25 pass |
+| EditMode tests (`Assets/_Project/Tests/Editor/GameplayTests.cs`) | Mouse look the same at 60 and 240 fps and unchanged at 60 fps; stick look as a rate per second; movement easing reaches full speed in the set time; projectile sweep stops at a target with `Health` and not at a wall | 1 | 6 of 6 pass |
 | UI focus check (`UIOverhaulCapture`) | All 10 screens: each screen with controls opens with one selected (the HUD has none); explicit navigation stays on the screen; every button has an action | 2 scenes | Pass |
 
 What this does **not** cover:
 
-- The stylized material shader. Unity imports it without errors, but no material uses it yet.
+- The stylized shader on a phone. It renders in the editor captures on Windows (no magenta, banded shading), but no mobile GPU was tried.
+- The shotgun and electro gun models in a running game. Only the pistol, which is equipped at the start, appears in the captures; the other two were fitted by the same code.
 - Gameplay behaviour. The interface was built and captured in the editor on Unity 6, but the game was not played through in play mode after the upgrade.
 - Unlocking in a real run. The unlock rules are tested; clearing a level in play and seeing the next card open was not tried.
 
@@ -448,13 +470,11 @@ What this does **not** cover:
 
 - **Old builds keep the old name and UI:** `Build/` was made with Unity 2020.1 before the rename and the new interface, so it still says `3DFPS` and has the old menus and terrain. Rebuild with Unity 6 to get the current game.
 - **Saved progress resets after the rename (Windows):** the Windows player stores `PlayerPrefs` under the company and product name, so after changing `3DFPS` to `Hivewreck` the game starts with a fresh high score and lives.
-- **Stylized materials not applied yet:** the lights, terrain, sky, fog and grade are applied, but characters, guns and props still use their URP Lit materials. Running `Steps → 1. Convert Materials` is the next step, followed by new screenshots.
-- **Gameplay has no tests:** the 25 tests cover the interface logic and level unlocking only. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
+- **Few gameplay tests:** 6 tests cover look, movement easing and the projectile sweep; the other 25 cover the interface and level unlocking. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
 - **Interface not played with a real gamepad:** the focus check runs in the editor. Moving through every menu with a gamepad in a running game is still to do.
-- **Enemy movement timing:** `Enemy` moves its Rigidbody in `LateUpdate` instead of `FixedUpdate`, which can make movement jitter.
-- **Projectiles can pass through thin walls:** projectiles move by setting their position each frame, so fast shots can skip past thin colliders.
+- **Some scenery lets shots through:** as before, a projectile stops only at a collider with a `Health` component. Walls and rocks meant to block shots carry an always-invincible `Health`; scenery without one lets shots pass. Giving every blocking piece a `Health` would close the gaps.
 - **Mobile performance unknown:** post-processing and the extra shader work have not been measured on a phone, and the Google Mobile Ads plugin suggests a mobile target was planned.
-- **Models unchanged:** the art-style work changes lighting, colour and motion only. Rounder shapes would be the next step toward the full style.
+- **Enemy and level models unchanged:** the guns have new models, but the insects and level pieces keep their shapes and get the new look through materials, light and motion. The insects have ragdolls and animations rigged to their current models, so replacing them is a larger job. Rounder shapes would be the next step toward the full style.
 - **Large build files:** `Build/Windows.zip` (71 MiB), `Build/WebGL.zip` (54 MiB) and `Build/Windows/3DFPS_Data/sharedassets0.assets.resS` (58 MiB) are over GitHub's 50 MiB warning size. Publishing builds as GitHub Release assets would keep the repository small.
 
 ---
@@ -481,6 +501,7 @@ Third-party items in the project keep their own licences and are not covered by 
 | Fredoka font (headings and buttons) | `Assets/_Project/Content/Art/UI/Fonts/Fredoka-SemiBold.ttf` | SIL Open Font License 1.1 (`Fonts/Fredoka-OFL.txt`); a fixed-weight cut of the variable font from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/fredoka) |
 | Nunito font (body text and HUD) | `Assets/_Project/Content/Art/UI/Fonts/Nunito-Bold.ttf` | SIL Open Font License 1.1 (`Fonts/Nunito-OFL.txt`); a fixed-weight cut of the variable font from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nunito) |
 | Sofachrome font (logo lettering) | `Assets/_Project/Content/Art/UI/sofachrome rg.ttf` | The font author's licence; source in `Assets/_Project/Content/Art/UI/Font Source.txt` |
+| Kenney Blaster Kit 2.1 (gun models) | `Assets/_Project/Content/Art/ThirdParty/KenneyBlasterKit/` | CC0 1.0, public domain (`KenneyBlasterKit/License.txt`); from [kenney.nl](https://kenney.nl/assets/blaster-kit). Credit is not required, but it is given in the game's credits. |
 | URP example assets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package sample content |
 
 ---

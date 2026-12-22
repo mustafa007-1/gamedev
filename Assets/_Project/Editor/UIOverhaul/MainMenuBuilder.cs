@@ -268,7 +268,7 @@ namespace UIOverhaulTools
             UIPage page;
             Button back;
             Transform panel = SubPage(factory, root, manager, UIOverhaulStyle.CreditsPage, "CREDITS",
-                new Vector2(1040f, 820f), out page, out back);
+                new Vector2(1040f, 880f), out page, out back);
 
             float y = -150f;
             CreditsHeading(panel, "TEAM", ref y);
@@ -282,6 +282,7 @@ namespace UIOverhaulTools
             y -= 18f;
             CreditsHeading(panel, "ALSO", ref y);
             CreditsLine(panel, "Fonts: Fredoka and Nunito (SIL Open Font License)", ref y);
+            CreditsLine(panel, "Blaster models: Kenney, kenney.nl (CC0)", ref y);
             CreditsLine(panel, "Made with Unity", ref y);
 
             UIFactory.SetNavigation(back, null, null, null, null);
