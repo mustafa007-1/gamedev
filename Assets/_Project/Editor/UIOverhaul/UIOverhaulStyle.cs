@@ -28,7 +28,8 @@ namespace UIOverhaulTools
             "Assets/_Project/Content/Scenes/Level3.unity",
         };
 
-        public const string DisplayFontPath = "Assets/_Project/Content/Art/UI/sofachrome rg.ttf";
+        public const string DisplayFontPath = "Assets/_Project/Content/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        public const string BodyFontPath = "Assets/_Project/Content/Art/UI/Fonts/Nunito-Bold.ttf";
         public const string LogoPath = "Assets/_Project/Content/Art/UI/Logo/Hivewreck_Logo.png";
         public const string CrosshairPath = "Assets/_Project/Content/Art/UI/crosshair.png";
         public const string GeneratedArtFolder = "Assets/_Project/Content/Art/UI/Generated";
@@ -51,7 +52,11 @@ namespace UIOverhaulTools
 
         // ---------- Canvas ----------
         public static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
-        public const float MatchWidthOrHeight = 0.5f;
+        // Scale by height: the menus stack vertically, so the full 1080 units of height are kept at
+        // every aspect ratio and wider screens only gain width. At 0.5 a 21:9 screen lost about 14 %
+        // of the height and the main menu's footer ran into the Quit button. The narrowest common
+        // screen, 4:3, still gives 1440 units of width, enough for the 1240-wide level select.
+        public const float MatchWidthOrHeight = 1f;
 
         // ---------- Colours ----------
         public static readonly Color Cream = Hex("#FFF3D6");
@@ -79,34 +84,29 @@ namespace UIOverhaulTools
         private static Font displayFont;
         private static Font bodyFont;
 
-        /// <summary>Sofachrome: titles, headings and buttons.</summary>
+        /// <summary>Fredoka SemiBold (SIL OFL 1.1): titles, headings and buttons.</summary>
         public static Font DisplayFont
         {
-            get
-            {
-                if (displayFont == null)
-                {
-                    displayFont = AssetDatabase.LoadAssetAtPath<Font>(DisplayFontPath);
-                    if (displayFont == null)
-                    {
-                        throw new System.InvalidOperationException("Font not found: " + DisplayFontPath);
-                    }
-                }
-                return displayFont;
-            }
+            get { return LoadFont(ref displayFont, DisplayFontPath); }
         }
 
-        /// <summary>Unity's built-in Arial: body text, where a wide display face reads badly.</summary>
+        /// <summary>Nunito Bold (SIL OFL 1.1): body text, hints, stats and the HUD.</summary>
         public static Font BodyFont
         {
-            get
+            get { return LoadFont(ref bodyFont, BodyFontPath); }
+        }
+
+        private static Font LoadFont(ref Font cached, string path)
+        {
+            if (cached == null)
             {
-                if (bodyFont == null)
+                cached = AssetDatabase.LoadAssetAtPath<Font>(path);
+                if (cached == null)
                 {
-                    bodyFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                    throw new System.InvalidOperationException("Font not found: " + path);
                 }
-                return bodyFont;
             }
+            return cached;
         }
 
         public static Color Hex(string hex)

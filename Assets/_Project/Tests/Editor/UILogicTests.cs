@@ -297,4 +297,44 @@ public class UILogicTests
 
         Assert.AreEqual(0, history.Count);
     }
+
+    // ---------- Level locking ----------
+
+    [Test]
+    public void IsUnlocked_TheFirstLevel_IsAlwaysOpen()
+    {
+        Assert.IsTrue(LevelProgress.IsUnlocked(null));
+        Assert.IsTrue(LevelProgress.IsUnlocked(""));
+    }
+
+    [Test]
+    public void IsUnlocked_ALaterLevel_OpensOnlyOnceThePreviousOneIsCleared()
+    {
+        Assert.IsFalse(LevelProgress.IsUnlocked(Scene));
+
+        LevelProgress.RecordClear(Scene, 0);
+
+        Assert.IsTrue(LevelProgress.IsUnlocked(Scene));
+    }
+
+    [Test]
+    public void RequiredLevelIndex_FollowsBuildOrder()
+    {
+        Assert.AreEqual(-1, LevelFlow.RequiredLevelIndex(LevelFlow.MainMenuIndex));
+        Assert.AreEqual(-1, LevelFlow.RequiredLevelIndex(LevelFlow.FirstLevelIndex));
+        Assert.AreEqual(1, LevelFlow.RequiredLevelIndex(2));
+        Assert.AreEqual(2, LevelFlow.RequiredLevelIndex(3));
+    }
+
+    [Test]
+    public void RequiredScene_IsThePreviousLevelInOrder()
+    {
+        string[] order = { "Level1", "Level2", "Level3" };
+
+        Assert.IsNull(LevelProgress.RequiredScene(order, 0));
+        Assert.AreEqual("Level1", LevelProgress.RequiredScene(order, 1));
+        Assert.AreEqual("Level2", LevelProgress.RequiredScene(order, 2));
+        Assert.IsNull(LevelProgress.RequiredScene(order, 3));
+        Assert.IsNull(LevelProgress.RequiredScene(null, 1));
+    }
 }

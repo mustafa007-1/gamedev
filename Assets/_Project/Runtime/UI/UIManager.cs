@@ -131,13 +131,13 @@ public class UIManager : MonoBehaviour
     {
         // Pages start inactive, so collect inactive elements under this canvas as well.
         var found = new HashSet<UIelement>(GetComponentsInChildren<UIelement>(true));
-        found.UnionWith(FindObjectsOfType<UIelement>());
+        found.UnionWith(FindObjectsByType<UIelement>(FindObjectsSortMode.None));
         UIelements = found.ToList();
     }
 
     private void SetUpEventSystem()
     {
-        eventSystem = EventSystem.current != null ? EventSystem.current : FindObjectOfType<EventSystem>();
+        eventSystem = EventSystem.current != null ? EventSystem.current : FindFirstObjectByType<EventSystem>();
         if (eventSystem == null)
         {
             Debug.LogWarning("There is no EventSystem in the scene, so the UI cannot be navigated.");
@@ -403,13 +403,38 @@ public class UIManager : MonoBehaviour
         StartLevel(firstLevelScene);
     }
 
-    /// <summary>Starts a fresh run at the named level (Level Select).</summary>
+    /// <summary>Starts a fresh run at the named level (Level Select), if that level is open.</summary>
     public void StartLevel(string sceneName)
     {
+        if (!IsLevelUnlocked(sceneName))
+        {
+            Debug.LogWarning("Level " + sceneName + " is locked until the level before it is cleared.");
+            return;
+        }
         PlayerPrefs.SetInt("score", 0);
         PlayerPrefs.SetInt("lives", 0);
         PlayerPrefs.SetInt("health", 0);
         LoadScene(sceneName);
+    }
+
+    /// <summary>Levels open in Build Settings order: each needs the one before it cleared.</summary>
+    private static bool IsLevelUnlocked(string sceneName)
+    {
+        for (int index = 0; index < SceneManager.sceneCountInBuildSettings; index++)
+        {
+            if (BuildSceneName(index) != sceneName)
+            {
+                continue;
+            }
+            int required = LevelFlow.RequiredLevelIndex(index);
+            return required < 0 || LevelProgress.IsUnlocked(BuildSceneName(required));
+        }
+        return true; // not a Build Settings scene; LoadScene reports that itself
+    }
+
+    private static string BuildSceneName(int buildIndex)
+    {
+        return System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(buildIndex));
     }
 
     public void RestartLevel()

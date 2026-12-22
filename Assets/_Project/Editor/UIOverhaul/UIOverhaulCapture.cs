@@ -246,6 +246,10 @@ namespace UIOverhaulTools
             {
                 settings.Refresh();
             }
+            foreach (LevelCard card in manager.GetComponentsInChildren<LevelCard>(true))
+            {
+                card.Refresh(); // lock state and best score, which OnEnable fills in play mode
+            }
             GameManager game = FindInScene<GameManager>(scene);
             if (game == null || game.player == null)
             {
