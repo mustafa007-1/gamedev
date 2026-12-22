@@ -9,6 +9,7 @@ namespace AnimatedFilmLookTools
     internal static class AnimatedFilmPalette
     {
         public const string StylizedShaderName = "Stylized/Animated Film Lit";
+        public const string StylizedShaderPath = "Assets/_Project/Content/Shaders/AnimatedFilm/AnimatedFilmLit.shader";
         public const string GeneratedFolder = "Assets/_Project/Content/Rendering/AnimatedFilmLook";
         public const string VolumeProfilePath = GeneratedFolder + "/AnimatedFilmVolumeProfile.asset";
         public const string SkyboxPath = GeneratedFolder + "/AnimatedFilmSky.mat";

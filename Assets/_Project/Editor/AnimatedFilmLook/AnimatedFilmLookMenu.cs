@@ -30,6 +30,7 @@ namespace AnimatedFilmLookTools
             try
             {
                 log.Add(AnimatedFilmMaterialConverter.ConvertAll().ToString());
+                log.Add(AnimatedFilmModelMaterialPostprocessor.ReimportModels());
                 log.Add(AnimatedFilmSceneStyler.RestyleLightsPrefab());
                 log.Add(AnimatedFilmTerrainStyler.RestyleTerrainLayers());
                 log.Add(AnimatedFilmPrefabSetup.Run());
@@ -46,7 +47,11 @@ namespace AnimatedFilmLookTools
         [MenuItem(Root + "Steps/1. Convert Materials", priority = 20)]
         private static void ConvertMaterials()
         {
-            Report(new List<string> { AnimatedFilmMaterialConverter.ConvertAll().ToString() });
+            Report(new List<string>
+            {
+                AnimatedFilmMaterialConverter.ConvertAll().ToString(),
+                AnimatedFilmModelMaterialPostprocessor.ReimportModels(),
+            });
         }
 
         [MenuItem(Root + "Steps/2. Restyle Lights Prefab", priority = 21)]
@@ -100,6 +105,36 @@ namespace AnimatedFilmLookTools
             if (Application.isBatchMode)
             {
                 EditorApplication.Exit(exitCode); // never close an editor someone is working in
+            }
+        }
+
+        /// <summary>
+        /// Batch-mode entry: the material and prefab steps (animated-film shader on opaque URP materials,
+        /// the same shader on the materials inside model files, squash and stretch on enemies, post-processing on
+        /// prefab cameras). Scenes are left alone.
+        /// Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ConvertMaterialsFromCommandLine
+        /// </summary>
+        public static void ConvertMaterialsFromCommandLine()
+        {
+            int exitCode = 0;
+            try
+            {
+                var log = new List<string>
+                {
+                    AnimatedFilmMaterialConverter.ConvertAll().ToString(),
+                    AnimatedFilmModelMaterialPostprocessor.ReimportModels(),
+                    AnimatedFilmPrefabSetup.Run(),
+                };
+                Debug.Log("[Animated Film Look]\n" + string.Join("\n", log));
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                exitCode = 1;
+            }
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(exitCode);
             }
         }
 
