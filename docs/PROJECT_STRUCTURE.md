@@ -8,6 +8,7 @@ The Unity project separates project-owned content from imported third-party pack
 |---|---|
 | `Assets/_Project/Runtime/` | Runtime C# systems and gameplay logic. |
 | `Assets/_Project/Editor/` | Project-owned Unity Editor tools. |
+| `Assets/_Project/Tests/Editor/` | EditMode tests (Unity Test Framework). |
 | `Assets/_Project/Content/Scenes/` | Main menu and gameplay scenes. |
 | `Assets/_Project/Content/Prefabs/` | Reusable gameplay, UI, environment, and effect prefabs. |
 | `Assets/_Project/Content/Art/` | Models, animations, textures, and UI art authored for the game. |
@@ -33,14 +34,15 @@ Imported third-party packages remain at their package-defined paths:
 | `Packages/` | Unity package manifest and lock data. |
 | `docs/` | Repository documentation and README media. |
 | `Tools/` | Standalone project tools, such as logo generation. |
-| `Screenshots/` | Source screenshots for documentation and review. |
-| `_StyleBackup/` | Archived pre-style-change source snapshots. |
+| `Screenshots/` | Source screenshots for documentation and review. `Screenshots/UI/` is written by **Tools > Hivewreck UI > Capture UI Screenshots**. |
+| `_StyleBackup/` | Archived pre-style-change source snapshots. The UI tools' own backups (`UIOverhaul/`, `UISubsurface/`) are local only and ignored by Git. |
 | `Build/` | Local generated player builds. This directory is intentionally ignored by Git. |
 
 ## Rules
 
 - Put new game code in `Assets/_Project/Runtime/`.
 - Put project-owned editor automation in `Assets/_Project/Editor/`.
+- Put tests in `Assets/_Project/Tests/`.
 - Put authored gameplay content under `Assets/_Project/Content/`.
 - Do not modify third-party package folders unless the package itself requires it.
 - Keep Unity `.meta` files with their assets.

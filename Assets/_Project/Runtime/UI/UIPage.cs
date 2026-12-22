@@ -1,31 +1,30 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 /// <summary>
-/// This class stores relevant information about a page of UI
+/// One screen of a UIManager. Selects its default control when shown, so a gamepad or
+/// keyboard player always has something focused.
 /// </summary>
 public class UIPage : MonoBehaviour
 {
     [Tooltip("The default UI to have selected when opening this page")]
     public GameObject defaultSelected;
 
-    /// <summary>
-    /// Description:
-    /// Sets the currently selected UI to the one defaulted by this UIPage
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
     public void SetSelectedUIToDefault()
     {
-        if (GameManager.instance != null && GameManager.instance.uiManager != null && defaultSelected != null)
+        EventSystem system = EventSystem.current;
+        if (system == null && UIManager.Current != null)
         {
-            GameManager.instance.uiManager.eventSystem.SetSelectedGameObject(null);
-            GameManager.instance.uiManager.eventSystem.SetSelectedGameObject(defaultSelected);
+            system = UIManager.Current.eventSystem;
         }
-
+        if (system == null)
+        {
+            return;
+        }
+        system.SetSelectedGameObject(null);
+        if (defaultSelected != null && defaultSelected.activeInHierarchy)
+        {
+            system.SetSelectedGameObject(defaultSelected);
+        }
     }
 }

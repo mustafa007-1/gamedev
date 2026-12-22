@@ -1,18 +1,24 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// A class which manages pages of UI elements
-/// and the game's UI
+/// Owns the pages of one canvas: which page is shown, the Back history, pausing, and the
+/// buttons' scene actions (restart, next level, main menu, quit).
+///
+/// Root pages (the HUD, the main page, pause, results) clear the history. GoToPage pushes the
+/// current page, so Back (Esc or gamepad East) returns to it with the same control selected.
+/// On the pause page with nothing behind it, Back resumes the game. One navigation step is
+/// allowed per frame, so one Esc press never both closes a page and resumes.
 /// </summary>
 public class UIManager : MonoBehaviour
 {
+    /// <summary>The UIManager of the loaded scene.</summary>
+    public static UIManager Current { get; private set; }
 
     [Header("Page Management")]
     [Tooltip("The pages (Panels) managed by the UI Manager")]
@@ -27,6 +33,9 @@ public class UIManager : MonoBehaviour
     public int pausePageIndex = 1;
     [Tooltip("Whether or not to allow pausing")]
     public bool allowPause = true;
+    [Tooltip("Captures and blurs the game frame behind the pause page (optional)")]
+    public PauseBackdrop pauseBackdrop;
+
     [Header("Polish Effects")]
     [Tooltip("The effect to create when navigating between UI")]
     public GameObject navigationEffect;
@@ -35,11 +44,9 @@ public class UIManager : MonoBehaviour
     [Tooltip("The effect to create when the player is backing out of a Menu page")]
     public GameObject backEffect;
 
-    // Whether the application is paused
-    private bool isPaused = false;
-
-    // A list of all UI element classes
-    private List<UIelement> UIelements;
+    [Header("Scenes")]
+    [Tooltip("The first level, loaded by New Game")]
+    public string firstLevelScene = "Level1";
 
     // The event system handling UI navigation
     [HideInInspector]
@@ -48,297 +55,403 @@ public class UIManager : MonoBehaviour
     [SerializeField]
     private InputManager inputManager;
 
+    private bool isPaused = false;
+    private List<UIelement> UIelements;
+    private InputSystemUIInputModule uiInputModule;
+    private readonly UINavigationHistory history = new UINavigationHistory();
+    private Coroutine pendingPause;
+
+    /// <summary>True while the game is paused by this manager.</summary>
+    public bool IsPaused
+    {
+        get { return isPaused; }
+    }
+
     /// <summary>
-    /// Description:
-    /// Creates a back effect if one is set
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
+    /// True while a page is selecting its default control, so selection sounds can stay quiet.
     /// </summary>
+    public bool IsSelectingProgrammatically { get; private set; }
+
+    /// <summary>Pages behind the current one.</summary>
+    public int HistoryCount
+    {
+        get { return history.Count; }
+    }
+
     public void CreateBackEffect()
     {
-        if (backEffect)
-        {
-            Instantiate(backEffect, transform.position, Quaternion.identity, null);
-        }
+        CreateEffect(backEffect);
     }
 
-    /// <summary>
-    /// Description:
-    /// Creates a click effect if one is set
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
     public void CreateClickEffect()
     {
-        if (clickEffect)
-        {
-            Instantiate(clickEffect, transform.position, Quaternion.identity, null);
-        }
+        CreateEffect(clickEffect);
     }
 
-    /// <summary>
-    /// Description:
-    /// Creates a navigation effect if one is set
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
     public void CreateNavigationEffect()
     {
-        if (navigationEffect)
+        CreateEffect(navigationEffect);
+    }
+
+    private void CreateEffect(GameObject effect)
+    {
+        if (effect != null)
         {
-            Instantiate(navigationEffect, transform.position, Quaternion.identity, null);
+            Instantiate(effect, transform.position, Quaternion.identity, null);
         }
     }
 
-    /// <summary>
-    /// Description:
-    /// Standard Unity function called when the attached gameobject becomes enabled
-    /// When this component wakes up (including switching scenes) it sets itself as the GameManager's UI manager
-    /// Input: 
-    /// none
-    /// Return: 
-    /// void (no return)
-    /// </summary>
     private void OnEnable()
     {
-        SetupGameManagerUIManager();
-    }
-
-    /// <summary>
-    /// Description:
-    /// Sets this component as the UI manager for the GameManager
-    /// Input: 
-    /// none
-    /// Return: 
-    /// void (no return)
-    /// </summary>
-    private void SetupGameManagerUIManager()
-    {
+        Current = this;
         if (GameManager.instance != null && GameManager.instance.uiManager == null)
         {
             GameManager.instance.uiManager = this;
         }
     }
 
-    /// <summary>
-    /// Description:
-    /// Finds and stores all UIElements in the UIElements list
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
-    private void SetUpUIElements()
+    private void OnDisable()
     {
-        UIelements = FindObjectsOfType<UIelement>().ToList();
-    }
-
-    /// <summary>
-    /// Description:
-    /// Gets the event system from the scene if one exists
-    /// If one does not exist a warning will be displayed
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
-    private void SetUpEventSystem()
-    {
-        eventSystem = FindObjectOfType<EventSystem>();
-        if (eventSystem == null)
+        if (Current == this)
         {
-            Debug.LogWarning("There is no event system in the scene but you are trying to use the UIManager. /n" +
-                "All UI in Unity requires an Event System to run. /n" +
-                "You can add one by right clicking in hierarchy then selecting UI->EventSystem.");
+            Current = null;
         }
     }
 
-    /// <summary>
-    /// Description:
-    /// Attempts to set up an input manager with this UI so manager so it can get pause input
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
+    private void Start()
+    {
+        SetUpInputManager();
+        SetUpEventSystem();
+        SetUpUIElements();
+        ShowRootPage(defaultPage);
+        UpdateUI();
+    }
+
+    private void SetUpUIElements()
+    {
+        // Pages start inactive, so collect inactive elements under this canvas as well.
+        var found = new HashSet<UIelement>(GetComponentsInChildren<UIelement>(true));
+        found.UnionWith(FindObjectsOfType<UIelement>());
+        UIelements = found.ToList();
+    }
+
+    private void SetUpEventSystem()
+    {
+        eventSystem = EventSystem.current != null ? EventSystem.current : FindObjectOfType<EventSystem>();
+        if (eventSystem == null)
+        {
+            Debug.LogWarning("There is no EventSystem in the scene, so the UI cannot be navigated.");
+            return;
+        }
+        uiInputModule = eventSystem.GetComponent<InputSystemUIInputModule>();
+    }
+
     private void SetUpInputManager()
     {
         if (inputManager == null)
         {
             inputManager = InputManager.instance;
         }
-        if (inputManager == null)
-        {
-            Debug.LogWarning("The UIManager is missing a reference to an Input Manager, without a Input Manager the UI can not pause");
-        }
     }
 
-    /// <summary>
-    /// Description:
-    /// If the game is paused, unpauses the game.
-    /// If the game is not paused, pauses the game.
-    /// Input:
-    /// none
-    /// Retun:
-    /// void (no return)
-    /// </summary>
-    public void TogglePause()
-    {
-        if (allowPause)
-        {
-            if (isPaused)
-            {
-                CursorManager.instance.ChangeCursorMode(CursorManager.CursorState.FPS);
-                GoToPage(defaultPage);
-                Time.timeScale = 1;
-                isPaused = false;
-            }
-            else
-            {
-                CursorManager.instance.ChangeCursorMode(CursorManager.CursorState.Menu);
-                GoToPage(pausePageIndex);
-                Time.timeScale = 0;
-                isPaused = true;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Description:
-    /// Goes through all UI elements and calls their UpdateUI function
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
     public void UpdateUI()
     {
+        if (UIelements == null)
+        {
+            SetUpUIElements();
+        }
         foreach (UIelement uiElement in UIelements)
         {
-            uiElement.UpdateUI();
+            if (uiElement != null)
+            {
+                uiElement.UpdateUI();
+            }
         }
     }
 
-    /// <summary>
-    /// Description:
-    /// Default function from Unity that runs when the script is first started
-    /// Input: 
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
-    private void Start()
-    {
-        SetUpInputManager();
-        SetUpEventSystem();
-        SetUpUIElements();
-        InitilizeFirstPage();
-        UpdateUI();
-    }
-
-    /// <summary>
-    /// Description:
-    /// Sets up the first page
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
-    private void InitilizeFirstPage()
-    {
-        GoToPage(defaultPage);
-    }
-
-    /// <summary>
-    /// Description:
-    /// Default function from Unity that runs every frame
-    /// Input: 
-    /// none
-    /// Return: 
-    /// void (no return)
-    /// </summary>
     private void Update()
     {
         CheckPauseInput();
+        CheckBackInput();
     }
 
-    /// <summary>
-    /// Description:
-    /// If the input manager is set up, reads the pause input
-    /// Input:
-    /// none
-    /// Return:
-    /// void (no return)
-    /// </summary>
     private void CheckPauseInput()
     {
-        if (inputManager != null)
+        if (inputManager == null || !inputManager.pausePressed)
         {
-            if (inputManager.pausePressed)
-            {
-                TogglePause();
-            }
+            return;
+        }
+        if (isPaused)
+        {
+            GoBack();
+        }
+        else
+        {
+            TogglePause();
         }
     }
+
+    private void CheckBackInput()
+    {
+        if (uiInputModule == null || uiInputModule.cancel == null)
+        {
+            return;
+        }
+        var cancel = uiInputModule.cancel.action;
+        if (cancel != null && cancel.triggered)
+        {
+            GoBack();
+        }
+    }
+
+    /// <summary>Pauses or resumes. Does nothing when pausing is not allowed.</summary>
+    public void TogglePause()
+    {
+        if (!allowPause || !history.TryBeginNavigation(Time.frameCount))
+        {
+            return;
+        }
+        SetPaused(!isPaused);
+    }
+
+    /// <summary>Resumes the game (the pause page's Resume button).</summary>
+    public void ResumeGame()
+    {
+        if (isPaused)
+        {
+            SetPaused(false);
+        }
+    }
+
+    private void SetPaused(bool paused)
+    {
+        history.Clear();
+        if (paused)
+        {
+            isPaused = true;
+            Time.timeScale = 0;
+            SetCursor(CursorManager.CursorState.Menu);
+            if (pauseBackdrop != null && isActiveAndEnabled)
+            {
+                pendingPause = StartCoroutine(ShowPauseAfterCapture());
+            }
+            else
+            {
+                ShowPage(pausePageIndex, null);
+            }
+            return;
+        }
+
+        if (pendingPause != null)
+        {
+            StopCoroutine(pendingPause);
+            pendingPause = null;
+        }
+        isPaused = false;
+        SetCursor(CursorManager.CursorState.FPS);
+        ShowPage(defaultPage, null);
+        Time.timeScale = 1;
+        if (pauseBackdrop != null)
+        {
+            pauseBackdrop.Release();
+        }
+    }
+
+    private IEnumerator ShowPauseAfterCapture()
+    {
+        // The frame must be finished before it can be captured.
+        yield return new WaitForEndOfFrame();
+        pendingPause = null;
+        // A game over or level clear in the same frame takes over the screen; leave it there.
+        if (!isPaused || !allowPause)
+        {
+            yield break;
+        }
+        pauseBackdrop.Capture();
+        ShowPage(pausePageIndex, null);
+    }
+
+    private static void SetCursor(CursorManager.CursorState state)
+    {
+        if (CursorManager.instance != null)
+        {
+            CursorManager.instance.ChangeCursorMode(state);
+        }
+    }
+
     /// <summary>
-    /// Description:
-    /// Goes to a page by that page's index
-    /// Input: 
-    /// int pageIndex
-    /// Return: 
-    /// void (no return)
+    /// Goes one step back: to the previous page, or out of the pause menu.
+    /// Returns false when there is nothing to go back to (a root page).
     /// </summary>
-    /// <param name="pageIndex">The index in the page list to go to</param>
+    public bool GoBack()
+    {
+        if (!history.TryBeginNavigation(Time.frameCount))
+        {
+            return false;
+        }
+        UINavigationHistory.Entry entry;
+        if (history.TryPop(out entry))
+        {
+            CreateBackEffect();
+            ShowPage(entry.page, entry.selected);
+            return true;
+        }
+        if (isPaused && allowPause)
+        {
+            CreateBackEffect();
+            SetPaused(false);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>For buttons: the same as GoBack.</summary>
+    public void GoBackFromButton()
+    {
+        GoBack();
+    }
+
+    /// <summary>Opens a page on top of the current one. Back returns to the current one.</summary>
     public void GoToPage(int pageIndex)
     {
-        if (pageIndex < pages.Count && pages[pageIndex] != null)
+        if (!IsValidPage(pageIndex) || pageIndex == currentPage)
         {
-            SetActiveAllPages(false);
-            pages[pageIndex].gameObject.SetActive(true);
-            pages[pageIndex].SetSelectedUIToDefault();
+            return;
         }
+        GameObject selected = eventSystem != null ? eventSystem.currentSelectedGameObject : null;
+        if (IsValidPage(currentPage) && pages[currentPage].gameObject.activeInHierarchy)
+        {
+            history.Push(currentPage, selected);
+        }
+        ShowPage(pageIndex, null);
     }
 
-    /// <summary>
-    /// Description:
-    /// Goes to a page by that page's name
-    /// Input: 
-    /// int pageName
-    /// Return: 
-    /// void (no return)
-    /// </summary>
-    /// <param name="pageName">The name of the page in the game you want to go to, if their are duplicates this picks the first found</param>
     public void GoToPageByName(string pageName)
     {
-        UIPage page = pages.Find(item => item.name == pageName);
-        int pageIndex = pages.IndexOf(page);
-        GoToPage(pageIndex);
+        GoToPage(PageIndex(pageName));
     }
 
-    /// <summary>
-    /// Description:
-    /// Turns all stored pages on or off depending on parameters
-    /// Input: 
-    /// bool activated
-    /// Return: 
-    /// void (no return)
-    /// </summary>
-    /// <param name="activated">The true or false value to set all page game objects activeness to</param>
-    public void SetActiveAllPages(bool activated)
+    /// <summary>Shows a page with nothing behind it (HUD, main page, results).</summary>
+    public void ShowRootPage(int pageIndex)
     {
-        if (pages != null)
+        history.Clear();
+        ShowPage(pageIndex, null);
+    }
+
+    public int PageIndex(string pageName)
+    {
+        if (pages == null)
         {
-            foreach (UIPage page in pages)
+            return -1;
+        }
+        return pages.FindIndex(page => page != null && page.name == pageName);
+    }
+
+    private bool IsValidPage(int pageIndex)
+    {
+        return pages != null && pageIndex >= 0 && pageIndex < pages.Count && pages[pageIndex] != null;
+    }
+
+    private void ShowPage(int pageIndex, GameObject select)
+    {
+        if (!IsValidPage(pageIndex))
+        {
+            return;
+        }
+        SetActiveAllPages(false);
+        UIPage page = pages[pageIndex];
+        page.gameObject.SetActive(true);
+        currentPage = pageIndex;
+
+        IsSelectingProgrammatically = true;
+        try
+        {
+            if (select != null && select.activeInHierarchy && eventSystem != null)
             {
-                if (page != null)
-                    page.gameObject.SetActive(activated);
+                eventSystem.SetSelectedGameObject(null);
+                eventSystem.SetSelectedGameObject(select);
+            }
+            else
+            {
+                page.SetSelectedUIToDefault();
             }
         }
+        finally
+        {
+            IsSelectingProgrammatically = false;
+        }
+    }
+
+    public void SetActiveAllPages(bool activated)
+    {
+        if (pages == null)
+        {
+            return;
+        }
+        foreach (UIPage page in pages)
+        {
+            if (page != null)
+            {
+                page.gameObject.SetActive(activated);
+            }
+        }
+    }
+
+    /// <summary>Starts a new run at the first level: score, lives and health start fresh.</summary>
+    public void StartNewGame()
+    {
+        StartLevel(firstLevelScene);
+    }
+
+    /// <summary>Starts a fresh run at the named level (Level Select).</summary>
+    public void StartLevel(string sceneName)
+    {
+        PlayerPrefs.SetInt("score", 0);
+        PlayerPrefs.SetInt("lives", 0);
+        PlayerPrefs.SetInt("health", 0);
+        LoadScene(sceneName);
+    }
+
+    public void RestartLevel()
+    {
+        LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    /// <summary>The next scene in Build Settings, or the main menu after the last level.</summary>
+    public void LoadNextLevel()
+    {
+        int current = SceneManager.GetActiveScene().buildIndex;
+        LoadScene(LevelFlow.NextSceneIndex(current, SceneManager.sceneCountInBuildSettings));
+    }
+
+    public void LoadMainMenu()
+    {
+        LoadScene(LevelFlow.MainMenuIndex);
+    }
+
+    public void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    private static void LoadScene(string sceneName)
+    {
+        if (string.IsNullOrEmpty(sceneName))
+        {
+            Debug.LogWarning("UIManager: no scene name given.");
+            return;
+        }
+        Time.timeScale = 1;
+        SceneManager.LoadScene(sceneName);
+    }
+
+    private static void LoadScene(int buildIndex)
+    {
+        Time.timeScale = 1;
+        SceneManager.LoadScene(buildIndex);
     }
 }

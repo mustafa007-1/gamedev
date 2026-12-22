@@ -48,6 +48,12 @@ public class Hive : Enemy
     /// </summary>
     private void OnDestroy()
     {
+        // OnDestroy also runs when the scene unloads (Restart, Main Menu) or the game quits.
+        // Only a hive destroyed during play clears the level.
+        if (!gameObject.scene.isLoaded || GameManager.instance == null)
+        {
+            return;
+        }
         GameManager.instance.LevelCleared();
     }
 }

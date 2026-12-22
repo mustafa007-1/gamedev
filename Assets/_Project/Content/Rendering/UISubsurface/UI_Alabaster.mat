@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: UI_Alabaster
+  m_Shader: {fileID: 4800000, guid: e257d9c485054ea439e600ea2865f354, type: 3}
+  m_ShaderKeywords: 
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ThicknessMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Floats:
+    - _Ambient: 0.38
+    - _BevelPx: 12
+    - _BevelStrength: 1.2
+    - _ColorMask: 15
+    - _CoreAlpha: 0.93
+    - _CornerRadius: 22
+    - _DisabledAlpha: 0.62
+    - _DisabledDesaturate: 0.85
+    - _EdgeAlpha: 0.66
+    - _FocusInsetPx: 3
+    - _FocusRingPx: 2
+    - _HaloPx: 0
+    - _HaloStrength: 0.55
+    - _HoverTransmission: 0.7
+    - _PressDepth: 0.35
+    - _PressInvert: 0.6
+    - _RimPower: 2.5
+    - _RimStrength: 0.55
+    - _ScatterEdge: 0.55
+    - _SheenStrength: 0.22
+    - _SpecPower: 10
+    - _SpecStrength: 0.16
+    - _SpriteDetail: 0
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _ThicknessMapStrength: 0
+    - _ThicknessPx: 30
+    - _TransmissionDistortion: 0.35
+    - _TransmissionPower: 2.2
+    - _TransmissionStrength: 0.35
+    - _UseUIAlphaClip: 0
+    - _Wrap: 0.55
+    m_Colors:
+    - _BaseColor: {r: 0.94509804, g: 0.9137255, b: 0.8862745, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _InkColor: {r: 0.16862746, g: 0.08627451, b: 0.21960784, a: 1}
+    - _LightDir: {r: -0.45, g: 0.6, b: 0.66, a: 0}
+    - _RimColor: {r: 1, g: 0.96862745, b: 0.9372549, a: 1}
+    - _ScatterColor: {r: 0.9529412, g: 0.6627451, b: 0.54901963, a: 1}
+  m_BuildTextureStacks: []

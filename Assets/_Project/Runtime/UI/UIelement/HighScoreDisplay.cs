@@ -11,6 +11,8 @@ public class HighScoreDisplay : UIelement
     [Header("References")]
     [Tooltip("The text that displays the high score")]
     public Text displayText = null;
+    [Tooltip("The text shown before the number")]
+    public string prefix = "High: ";
 
     /// <summary>
     /// Description:
@@ -24,7 +26,11 @@ public class HighScoreDisplay : UIelement
     {
         if (displayText != null)
         {
-            displayText.text = "High: " + GameManager.instance.highScore.ToString();
+            // The main menu has no GameManager, so read the saved high score directly.
+            int highScore = GameManager.instance != null
+                ? GameManager.instance.highScore
+                : PlayerPrefs.GetInt("highscore", 0);
+            displayText.text = prefix + highScore.ToString();
         }
     }
 

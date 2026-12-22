@@ -133,12 +133,13 @@ public class Health : MonoBehaviour
     /// </summary>
     void Respawn()
     {
+        // Restore health first, so the UI refreshed below shows the respawned value.
+        currentHealth = defaultHealth;
         if (GetComponent<CharacterController>() != null)
         {
             GetComponent<CharacterController>().enabled = false;
             transform.position = respawnPosition;
             GetComponent<CharacterController>().enabled = true;
-            GameManager.instance.uiManager.UpdateUI();
         }
         if (gameObject.GetComponent<PlayerController>() != null && gameObject.GetComponent<PlayerController>().playerShooter != null)
         {
@@ -154,8 +155,7 @@ public class Health : MonoBehaviour
         {
             eventsOnRespawn.Invoke();
         }
-
-        currentHealth = defaultHealth;
+        GameManager.UpdateUIElements();
     }
 
     /// <summary>
@@ -323,12 +323,14 @@ public class Health : MonoBehaviour
                 {
                     Destructable.DoDestroy(this.gameObject);
                 }
+                RegisterKillIfEnemy();
                 GameOver();
             }
             
         }
         else
         {
+            RegisterKillIfEnemy();
             GameOver();
             if (ragdollHandler != null)
             {
@@ -339,6 +341,22 @@ public class Health : MonoBehaviour
                 Destructable.DoDestroy(this.gameObject);
             }
         }      
+    }
+
+    /// <summary>
+    /// Counts this death for the results screen when the object is an enemy.
+    /// Called once, on the final death (no lives left).
+    /// </summary>
+    private void RegisterKillIfEnemy()
+    {
+        if (GameManager.instance == null || gameObject.CompareTag("Player"))
+        {
+            return;
+        }
+        if (GetComponentInParent<Enemy>() != null || GetComponentInChildren<Enemy>() != null)
+        {
+            GameManager.instance.RegisterKill();
+        }
     }
 
     /// <summary>

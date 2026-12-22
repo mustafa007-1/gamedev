@@ -51,6 +51,33 @@ public class GameManager : MonoBehaviour
     [Header("Player Prefs Settings")]
     public bool resetPlayerPrefsSettings = false;
 
+    [Header("Level Results")]
+    [Tooltip("Enemies killed in this level (shown on the results screen)")]
+    public int kills = 0;
+    [Tooltip("Whether the last level clear beat this level's stored best")]
+    public bool lastClearWasNewBest = false;
+
+    // The score when this level started, so the results show this level's points only
+    private int levelStartScore = 0;
+
+    /// <summary>Seconds played in this level. Pausing does not count.</summary>
+    public float LevelTime
+    {
+        get { return Time.timeSinceLevelLoad; }
+    }
+
+    /// <summary>Points earned in this level.</summary>
+    public int LevelScore
+    {
+        get { return Mathf.Max(0, gameManagerScore - levelStartScore); }
+    }
+
+    /// <summary>Counts an enemy kill for the results screen.</summary>
+    public void RegisterKill()
+    {
+        kills++;
+    }
+
     /// <summary>
     /// Description:
     /// Standard Unity function called when this instance is first loaded (before start)
@@ -92,6 +119,8 @@ public class GameManager : MonoBehaviour
             score = PlayerPrefs.GetInt("score");
         }
         InitilizeGamePlayerPrefs();
+        levelStartScore = gameManagerScore;
+        kills = 0;
     }
 
     /// <summary>
@@ -160,6 +189,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void OnApplicationQuit()
     {
+        isQuitting = true; // objects destroyed during shutdown must not clear the level
         SaveHighScore();
         ResetScore();
     }
@@ -190,21 +220,31 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void LevelCleared()
     {
+        // Clear once per level, never while the game is shutting down or already lost.
+        if (levelIsCleared || isQuitting || gameIsOver)
+        {
+            return;
+        }
+        levelIsCleared = true;
         PlayerPrefs.SetInt("score", score);
         SetGamePlayerPrefs();
+        lastClearWasNewBest = LevelProgress.RecordClear(SceneManager.GetActiveScene().name, LevelScore);
         if (uiManager != null)
         {
             // pause the game without brining up the pause screen
             Time.timeScale = 0;
             CursorManager.instance.ChangeCursorMode(CursorManager.CursorState.Menu);
             uiManager.allowPause = false;
-            uiManager.GoToPage(gameVictoryPageIndex);
+            uiManager.ShowRootPage(gameVictoryPageIndex);
             if (victoryEffect != null)
             {
                 Instantiate(victoryEffect, transform.position, transform.rotation, null);
             }
         }
     }
+
+    private bool levelIsCleared;
+    private bool isQuitting;
 
     [Header("Game Over Settings:")]
     [Tooltip("The index in the UI manager of the game over page")]
@@ -237,7 +277,7 @@ public class GameManager : MonoBehaviour
             Time.timeScale = 0;
             CursorManager.instance.ChangeCursorMode(CursorManager.CursorState.Menu);
             uiManager.allowPause = false;
-            uiManager.GoToPage(gameOverPageIndex);
+            uiManager.ShowRootPage(gameOverPageIndex);
         }
     }
 

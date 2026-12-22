@@ -11,6 +11,8 @@ public class ScoreDisplay : UIelement
     [Header("References")]
     [Tooltip("The text to use when displaying the score")]
     public Text displayText = null;
+    [Tooltip("The text shown before the number")]
+    public string prefix = "Score: ";
 
     /// <summary>
     /// Description:
@@ -24,7 +26,7 @@ public class ScoreDisplay : UIelement
     {
         if (displayText != null)
         {
-            displayText.text = "Score: " + GameManager.score.ToString();
+            displayText.text = prefix + GameManager.score.ToString();
         }
     }
 

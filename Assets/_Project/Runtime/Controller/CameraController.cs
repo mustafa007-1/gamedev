@@ -98,13 +98,15 @@ public class CameraController : MonoBehaviour
         float verticalLookInput = inputManager.verticalLookAxis;
         Vector3 cameraRotation = controledCamera.transform.rotation.eulerAngles;
         float newXRotation = 0;
-        if (invert)
+        float lookStep = verticalLookInput * rotationSpeed * GameSettings.Sensitivity * Time.deltaTime;
+        // The settings screen flips whatever direction this camera was set up with.
+        if (invert != GameSettings.InvertY)
         {
-            newXRotation  = cameraRotation.x - verticalLookInput * rotationSpeed * Time.deltaTime;
+            newXRotation  = cameraRotation.x - lookStep;
         }
         else
         {
-            newXRotation = cameraRotation.x + verticalLookInput * rotationSpeed * Time.deltaTime;
+            newXRotation = cameraRotation.x + lookStep;
         }
 
         // clamp the rotation 360 - 270 is up 0 - 90 is down

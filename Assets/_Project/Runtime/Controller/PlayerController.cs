@@ -141,6 +141,6 @@ public class PlayerController : MonoBehaviour
         float horizontalLookInput = inputManager.horizontalLookAxis;
         Vector3 playerRotation = transform.rotation.eulerAngles;
         transform.rotation = Quaternion.Euler(new Vector3(playerRotation.x,
-        playerRotation.y + horizontalLookInput * lookSpeed * Time.deltaTime, playerRotation.z));
+        playerRotation.y + horizontalLookInput * lookSpeed * GameSettings.Sensitivity * Time.deltaTime, playerRotation.z));
     }
 }
