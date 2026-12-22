@@ -63,7 +63,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8337348134538225418}
-  - {fileID: 1992424774723619410}
+  - {fileID: 882330880431436820}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3949236009851906117
@@ -103,7 +103,7 @@ MonoBehaviour:
   reloadTime: 1
   weaponImage: {fileID: 21300000, guid: 2f42e38e58c27dc4aa28339e42951707, type: 3}
   ammoImage: {fileID: 21300000, guid: ffb3991c1b34ce846be6d64e2d07e340, type: 3}
---- !u!1001 &2030062110186909113
+--- !u!1001 &843319094983021567
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -172,10 +172,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 40fd508476adf1345ac7b9322c3e3f09, type: 3}
---- !u!4 &1992424774723619410 stripped
+--- !u!4 &882330880431436820 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 40fd508476adf1345ac7b9322c3e3f09, type: 3}
-  m_PrefabInstance: {fileID: 2030062110186909113}
+  m_PrefabInstance: {fileID: 843319094983021567}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3949236009466792976
 PrefabInstance:
@@ -237,7 +237,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: BeehiveGun
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: -1504981713932161579, guid: 2f0209f961f8c5d449e0ab5016e105db, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -4216859302048453862, guid: 2f0209f961f8c5d449e0ab5016e105db, type: 3}

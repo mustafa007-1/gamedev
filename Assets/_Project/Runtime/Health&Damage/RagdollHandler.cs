@@ -14,6 +14,12 @@ public class RagdollHandler : MonoBehaviour
     public List<Component> componentsToDisable = new List<Component>();
     [Tooltip("A timed object destroyer which will be turned on when made into a ragdoll")]
     public TimedObjectDestroyer timedDestroyer = null;
+    [Tooltip("Optional: the animator of a model that plays its own death animation when the ragdoll starts")]
+    public Animator deathAnimator = null;
+    [Tooltip("The boolean on the death animator that starts the death animation")]
+    public string deathBoolName = "Dead";
+    [Tooltip("Optional: a ragdoll part the death animator's model rides on, so the model falls with the ragdoll")]
+    public Transform attachOnDeath = null;
 
     /// <summary>
     /// Description:
@@ -63,7 +69,25 @@ public class RagdollHandler : MonoBehaviour
         {
             timedDestroyer.enabled = true;
         }
+        PlayDeathAnimation();
         StartCoroutine(MoveToPositionNextFrame(position));
+    }
+
+    /// <summary>
+    /// Starts the death animation of a model that has one, and hangs the model on a falling ragdoll part.
+    /// Does nothing when no death animator is set, so older prefabs behave as before.
+    /// </summary>
+    private void PlayDeathAnimation()
+    {
+        if (deathAnimator == null || string.IsNullOrEmpty(deathBoolName))
+        {
+            return;
+        }
+        if (attachOnDeath != null)
+        {
+            deathAnimator.transform.SetParent(attachOnDeath, true);
+        }
+        deathAnimator.SetBool(deathBoolName, true);
     }
 
     /// <summary>

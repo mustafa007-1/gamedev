@@ -4,7 +4,7 @@
 
 **A first-person shooter in Unity where you fight insect enemies across three levels and defeat the Hive Queen.**
 
-Hivewreck (working title: *Insect Planet*) is a 3D first-person shooter for Windows and the web, made as a team student project. The player moves through desert levels, collects keys to open gates, and fights ground and flying insects with three weapons.
+Hivewreck is a 3D first-person shooter for Windows and the web, made as a team student project. The player moves through desert levels, collects keys to open gates, and fights spiders and wasps with three weapons.
 
 ![Unity](https://img.shields.io/badge/Unity-6000.3.29f1-000000?logo=unity)
 ![C#](https://img.shields.io/badge/C%23-9.0-239120?logo=csharp)
@@ -20,6 +20,10 @@ Hivewreck (working title: *Insect Planet*) is a 3D first-person shooter for Wind
 
 _The main menu with the painted terrain, light rig and colour grade, captured in Unity 6000.3.29f1. More screens are in [Interface](#interface)._
 
+![Eight seconds of Level 1: spiders and wasps close in while the player strafes and fires the pistol](docs/gameplay.gif)
+
+_Eight seconds of Level 1 in Play Mode, recorded by `GameplayRecorder` (see [Record the gameplay GIF](#record-the-gameplay-gif)). An autopilot plays through the game's own input: it walks, aims with the mouse-look maths and fires. The player is invincible for the clip._
+
 ---
 
 ## Contents
@@ -27,7 +31,6 @@ _The main menu with the painted terrain, light rig and colour grade, captured in
 - [What it does](#what-it-does)
 - [Key results](#key-results)
 - [Features](#features)
-- [What changed since the first version](#what-changed-since-the-first-version)
 - [System architecture](#system-architecture)
 - [Levels and enemies](#levels-and-enemies)
 - [Weapons and player](#weapons-and-player)
@@ -52,7 +55,7 @@ _The main menu with the painted terrain, light rig and colour grade, captured in
 | Question a player has | How the game answers it |
 |---|---|
 | What do I do in each level? | Fight enemies, collect keys or keycards to open locked gates, and reach the end of the level. |
-| How do I win? | Clear the levels. Level 2 has the Hive Queen boss; when the boss object is destroyed it calls `GameManager.LevelCleared()`. |
+| How do I win? | Clear the levels. Level 2 has the Hive Queen boss; when the boss is destroyed it calls `GameManager.LevelCleared()`. |
 | What happens when I get hit? | You lose health. After a hit you are invincible for 3 seconds. At 0 health you lose a life and respawn at the last checkpoint after 3 seconds. |
 | How do I recover? | Pick up health, ammo and extra-life items placed in the levels. |
 | Is my progress kept? | Score, high score, lives and health are saved with Unity `PlayerPrefs` between levels and sessions. |
@@ -66,24 +69,25 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 
 | Measure | Value | Condition / how it was measured |
 |---|---|---|
-| **Scripts that compile** | **0 errors, 0 warnings** | Every script in `Assets/_Project` (79 game scripts plus editor tools and tests), compiled by Unity 6000.3.29f1 in batch mode |
-| Lines of game code | 8,381 | All 79 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
-| **Automated tests** | **31 of 31 pass** | Unity Test Framework, EditMode, run in batch mode on Unity 6000.3.29f1 |
+| **Scripts that compile** | **0 errors, 0 warnings** | Every script in `Assets/_Project` (80 game scripts plus editor tools and tests), compiled by Unity 6000.3.29f1 in batch mode |
+| Lines of game code | 8,656 | All 80 `.cs` files in `Assets/_Project/Runtime`, counted with `wc -l` |
+| **Automated tests** | **75 of 75 pass** | Unity Test Framework, EditMode, run in batch mode on Unity 6000.3.29f1 |
 | **UI focus check** | **Pass on all 10 screens** | `UIOverhaulCapture`: every screen with controls (9; the HUD has none) opens with one selected, and no explicit navigation leaves the screen |
 | Playable scenes | 4 | Main menu plus 3 levels, all enabled in Build Settings |
 | Enemies placed in levels | Level 1: 40 · Level 2: 1 boss · Level 3: 8 | Counted from prefab instances in the scene files; spawners add more during play |
 | Enemy spawners placed | Level 1: 7 · Level 2: 4 · Level 3: 3 | Counted from prefab instances in the scene files |
-| **Active directional lights** | **First version: 6 · Now: 3** | `Lights.prefab` after `Tools → Animated Film Look`, applied on this branch |
-| **Terrain layers repainted** | **8 of 8** | The shared terrain layers used by all four terrains, repainted by `AnimatedFilmTerrainStyler` |
-| **Materials switched to the stylized shader** | **First version: 0 · Now: all opaque game materials** | 68 `.mat` files converted by the tool, plus every material inside the game's model files, switched as they import. 1 transparent material stays on URP. |
-| **Guns with new models** | **3 of 3** | Pistol, shotgun and electro gun use Kenney Blaster Kit models (CC0); stats, fire points and animators unchanged |
+| Directional lights | 3 | A warm key light, a cool fill and a warm bounce in `Lights.prefab` |
+| **Painted terrain layers** | **8 of 8** | The shared terrain layers used by all four terrains, painted by `AnimatedFilmTerrainStyler` |
+| **Materials on the stylized shader** | **All opaque game materials** | 68 `.mat` files, plus every material inside the game's model files, switched as they import. 1 transparent material uses URP Lit. |
+| **Animated enemy models** | **5 of 5** | Spiders and wasps from Quaternius' Easy Animated Enemy Pack (CC0), with idle, move, attack and death animations |
+| **Gun models** | **3 of 3** | Pistol, shotgun and electro gun use Kenney Blaster Kit models (CC0) with matching HUD icons |
 
 ---
 
 ## Features
 
 - **Three levels and a boss:** a main menu, three levels and the Hive Queen boss in Level 2, with victory and defeat screens.
-- **Five enemy types:** ground melee, ground shooter, flying shooter, flying self-destructing, and the boss. Enemies can need line of sight before they move or attack.
+- **Five enemy types:** ground melee, ground shooter, flying shooter, flying self-destructing, and the boss. Spiders walk the ground and wasps fly, each with idle, move, attack and death animations; see [Levels and enemies](#levels-and-enemies). Enemies can need line of sight before they move or attack.
 - **Spawners:** four spawner prefabs create enemies during play.
 - **Three player weapons:** pistol, shotgun (20 pellets per shot) and electro gun, with chunky toy-blaster models from the Kenney Blaster Kit and matching HUD icons. You switch with `1` / `2`, the mouse wheel or gamepad shoulder buttons.
 - **Ammo, health and lives:** pickups for ammo (one type per weapon), health, extra lives and keys.
@@ -92,38 +96,10 @@ This is a game, not a model, so there are no accuracy scores. The table lists wh
 - **Saved progress:** score, high score, lives and health are stored in `PlayerPrefs`.
 - **Levels unlock in order:** Level 1 is always open. Clearing it opens Level 2, and clearing Level 2 opens Level 3. A locked card shows a padlock and says which level to clear first.
 - **Keyboard, mouse and gamepad:** all input goes through the Unity Input System.
-- **Animated-film art style:** painted terrain, a warm key / cool fill light rig, lavender haze, a new sky and a colour grade in every scene; the stylized shader on every opaque material, models included; squash and stretch on enemies and spawners. See [Animated-film art style](#animated-film-art-style).
-- **Smoother controls:** mouse look no longer depends on frame rate, movement eases in and out instead of snapping, and enemies and projectiles are interpolated between physics steps.
-- **Name and logo:** the game is now called Hivewreck. The logo is the main-menu title, the app icon and a splash-screen logo. See [Name and logo](#name-and-logo).
-- **New interface:** a rebuilt main menu, level select, settings, how-to-play, credits, pause and results screens, and a new HUD. Every screen works with a gamepad. See [Interface](#interface).
-
----
-
-## What changed since the first version
-
-The first version is the Unity 2020.1 game shown in `Screenshots/` (the scene captures; `Screenshots/UI/` shows the current game). These changes were made after it.
-
-| Problem in the first version | Now |
-|---|---|
-| Holding the trigger on an empty gun started a new reload coroutine every frame. | `Gun.cs` tracks `isReloading` and starts one reload at a time. The flag resets in `OnDisable`, so switching weapons mid-reload can't lock the gun. |
-| The UI was not refreshed when a reload finished. | `Gun.Reload` calls `GameManager.UpdateUIElements()` when it finishes. |
-| An enemy's ragdoll could be switched on twice when it died (`Health.Die` called `EnableRagdoll` in two places). | `RagdollHandler.EnableRagdoll` now ignores any call after the first. |
-| Pickups spun by adding to their Euler angles each frame, and all pickups bobbed in step. | `PickupAnimation` rotates with `Transform.Rotate` and starts each pickup at a random point in its bounce. |
-| Six equal directional lights from every side flattened all shading. | The editor tool rebuilds them as a warm key light with soft shadows, a cool fill and a warm bounce. The other three are switched off, not deleted. |
-| No scene had a post-processing volume, and the player camera had post-processing off. | The editor tool adds a global volume to each scene and turns post-processing on for the cameras. |
-| The four terrain files were stored in Git with line-ending conversion (`*.asset text eol=lf`), which removed bytes from the binary data, so a fresh clone could not load the terrain. | `.gitattributes` marks binary-serialised terrain, NavMesh and lighting assets as `binary`, and the original terrain files are restored. |
-| The terrain used photographic textures with normal maps, tiled every 2 m. | Painted, tileable textures (soft colour bands, sand ripples, rock strata with plum shadow lines) tiled every 14–18 m, with no normal maps. |
-| On a 21:9 screen the main menu's best-score line ran into the Quit button. | The UI canvas scales by height, so every aspect ratio keeps the full 1080 units of height. |
-| Every level could be started from Level Select. | Levels unlock in order (see [Features](#features)). |
-| The project was on Unity 2020.1.0f1 with URP 8.2. | It now runs on Unity 6000.3.29f1 (Unity 6.3) with URP 17.3. Obsolete API calls were updated. |
-| Mouse look multiplied the per-frame mouse movement by `Time.deltaTime`, so turning got slower as the frame rate went up. | `LookMath.Degrees` uses the mouse movement as it comes (it is already per frame) and turns gamepad sticks at a rate per second. At 60 fps the mouse feels the same as before. |
-| Level 3's player turned 4× faster sideways than up and down (`lookSpeed` 20 on the prefab, 5 in Levels 1–2). | The player prefab uses 5, matching the other levels and the vertical look. |
-| The player reached full speed, and stopped, in a single frame. | `MovementMath.Accelerate` eases to full speed in 0.08 s on the ground and 0.1 s in the air. |
-| Enemy and projectile rigidbodies were not interpolated, so they juddered between physics steps at high frame rates. | Both use `RigidbodyInterpolation.Interpolate`. |
-| Projectiles are triggers, which get no continuous collision, so a fast shot could skip past a thin target. | Each physics step `Projectile.SweptStep` casts ahead and stops on the first target it would pass. Walls without `Health` still let shots through as before. |
-| Guns were thin, untextured placeholder meshes, and the HUD showed a flat orange outline. | Kenney Blaster Kit models fitted to each gun's old size and fire point, with HUD icons rendered from the models. The old meshes are switched off, not deleted. |
-
-Earlier versions of every changed file are in the Git history.
+- **Animated-film art style:** painted terrain, a warm key / cool fill light rig, lavender haze, a painted sky and a colour grade in every scene; the stylized shader on every opaque material, models included; squash and stretch on enemies and spawners. See [Animated-film art style](#animated-film-art-style).
+- **Smooth controls:** mouse look is independent of frame rate, movement eases in and out, and enemies and projectiles are interpolated between physics steps. Fast projectiles sweep ahead each physics step, so they can't skip past a thin target.
+- **Name and logo:** the logo is the main-menu title, the app icon and a splash-screen logo. See [Name and logo](#name-and-logo).
+- **Interface:** main menu, level select, settings, how-to-play, credits, pause and results screens, and a HUD. Every screen works with a gamepad. See [Interface](#interface).
 
 ---
 
@@ -152,7 +128,7 @@ flowchart LR
     LevelLoad[LevelLoadTrigger] --> Scenes[SceneManager]
 ```
 
-`InputManager` reads the Input System actions. The player's `Shooter` fires the equipped `Gun`, which spawns projectiles that carry a `Damage` component. Anything with a `Health` component (player, enemies, spawners) takes that damage and reports to the `GameManager`, which updates the UI and saves progress to `PlayerPrefs`.
+`InputManager` reads the Input System actions. The player's `Shooter` fires the equipped `Gun`, which spawns projectiles that carry a `Damage` component. Anything with a `Health` component (player, enemies, spawners) takes that damage and reports to the `GameManager`, which updates the UI and saves progress to `PlayerPrefs`. When an enemy dies, `RagdollHandler` turns it into a ragdoll and plays the creature's death animation.
 
 ---
 
@@ -173,6 +149,27 @@ Counts come from prefab instances in each scene file. Spawners create more enemi
 | Ammo pickups (all types) | 21 | 6 | 8 |
 | Keycards | 2 | 0 | 1 |
 
+### Creatures
+
+![The five enemies, left to right: ground melee spider, ground shooter spider, flying shooter wasp, self-destructing wasp, Hive Queen](docs/creatures.png)
+
+| Enemy | Prefab | Model (Quaternius Easy Animated Enemy Pack) | Colour |
+|---|---|---|---|
+| Ground melee | `GroundMelee.prefab` | Spider | Charcoal with red eyes |
+| Ground shooter | `GroundShooterEnemy.prefab` | Spider | Teal |
+| Flying shooter | `FlyingShooterEnemy.prefab` | Wasp | Yellow and black |
+| Flying self-destructing | `FlyingSelfDestructingEnemy.prefab` | Wasp | Ember orange |
+| Boss (Hive Queen) | `Boss.prefab` | Wasp | Violet |
+
+`Tools → Creature Models → Swap In Quaternius Creatures` (`Assets/_Project/Editor/CreatureModels/CreatureModelSwapper.cs`) sets up the five enemy prefabs and can be run again with the same result:
+
+- **Fit:** each creature is scaled to the enemy's body size. Spiders stand on the ground; wasps are centred on the body. A `Creature Model` object holds that place and size.
+- **Animation:** one animator controller per enemy in `Content/Animation/Creatures/`, driven by the idle, move and attack states that `Enemy.cs` sets. Wasps use their flying loop for idle and move.
+- **Death:** when the ragdoll starts, `RagdollHandler` plays the creature's death animation and hangs the model on the body part that falls.
+- **Hit area:** each creature's own skinned mesh is its hit area (`CreatureHitArea`). It is posed as the creature is drawn before a shot can reach it, so a shot hits exactly where the creature appears, legs and wings included. The pose is cooked on a background job and costs under 1 ms on the main thread.
+- **Collision:** physics colliders, ragdoll parts, NavMesh agents and attack points sit on hidden parts under each creature. Player shots pass these parts and stop only at the hit area. The `PlayerProjectile` and `EnemyHitArea` layers keep the two apart (`CreatureHitAreaBuilder`).
+- **Colours:** tinted copies of the models' materials in `Content/Materials/Creatures/`, on the stylized shader.
+
 ---
 
 ## Weapons and player
@@ -191,11 +188,18 @@ These values come from the weapon prefabs. `Shooter.prefab` turns on ammo use fo
 | Shotgun | `blaster-q` | `Art/UI/WeaponIcons/ShotgunIcon.png` |
 | Electro gun | `blaster-d` | `Art/UI/WeaponIcons/ElectroGunIcon.png` |
 
-`Tools → Gun Models → Swap In Kenney Blasters` (`Assets/_Project/Editor/GunModels/GunModelSwapper.cs`) fits each model to the old gun: barrel on the old gun's longest axis, scaled to fit its length and height (then to 65 %, because the blocky models read larger on screen), and the front placed where the old barrel ended so shots still leave the muzzle. It also renders the HUD icons. Running it again replaces its own model.
+`Tools → Gun Models → Swap In Kenney Blasters` (`Assets/_Project/Editor/GunModels/GunModelSwapper.cs`) fits each blaster to its gun:
+
+- **Barrel:** along the gun's long axis, with the muzzle where shots leave the barrel.
+- **Size:** fitted to the gun's length and height, then shrunk to 65 %, because blocky models look larger on screen.
+- **HUD icons:** rendered from the models.
+
+It can be run again with the same result.
 
 | Player setting | Value |
 |---|---|
 | Move speed | 20, reached in 0.08 s on the ground and 0.1 s in the air |
+| Look speed | 5 on both axes; mouse look follows the mouse movement each frame, stick look is a rate per second |
 | Jump power | 8 (double jump allowed; the late-jump window is set to 0 s on the player prefab) |
 | Health | starts at 3, maximum 5 |
 | Lives | starts at 3, maximum 5 |
@@ -206,19 +210,19 @@ These values come from the weapon prefabs. `Shooter.prefab` turns on ammo use fo
 
 ## Animated-film art style
 
-This adds a look inspired by modern Disney-style CG feature animation: soft light, coloured shadows and springy motion. It uses only general art-style techniques and no characters, logos or assets from any film. The light rig, painted terrain, sky, fog, colour grade, stylized materials and squash and stretch are **applied**.
+The look is inspired by modern CG feature animation: soft light, coloured shadows and springy motion. It uses only general art-style techniques and no characters, logos or assets from any film.
 
 | Part | File | What it does |
 |---|---|---|
-| Stylized shader | `Assets/_Project/Content/Shaders/AnimatedFilm/AnimatedFilmLit.shader` | Soft wrapped light, lavender shadows, a warm glow where light turns to shadow, a soft rim light and small soft highlights. Uses URP Lit property names, so materials can be switched back. |
-| Material converter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmMaterialConverter.cs` | Switches opaque URP Lit and Simple Lit `.mat` files in `Assets/_Project` to the new shader and records the original shader so the change can be reverted. Skips transparent materials. |
-| Model materials | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmModelMaterialPostprocessor.cs` | Materials inside model files can't be edited as files, and extracting them would break the prefabs that point at them, so this import postprocessor switches them to the new shader as the models under `Content/Art/` import. Delete it and reimport to go back. |
+| Stylized shader | `Assets/_Project/Content/Shaders/AnimatedFilm/AnimatedFilmLit.shader` | Soft wrapped light, lavender shadows, a warm glow where light turns to shadow, a soft rim light and small soft highlights. Uses URP Lit property names, so any material can go back to URP Lit. |
+| Material converter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmMaterialConverter.cs` | Puts opaque URP Lit and Simple Lit `.mat` files in `Assets/_Project` on the stylized shader and records each material's URP shader, so it can be switched back. Skips transparent materials. |
+| Model materials | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmModelMaterialPostprocessor.cs` | Materials inside model files can't be edited as files, and extracting them would break the prefabs that point at them, so this import postprocessor puts them on the stylized shader as the models under `Content/Art/` import. |
 | Scene styler | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmSceneStyler.cs` | Key/fill/bounce lights, a blue-to-warm ambient gradient, distance fog, a sky material and a colour grade (bloom, saturation, warm white balance, split toning, vignette). |
-| Terrain painter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmTerrainStyler.cs` | Generates a tileable painted texture for each of the 8 terrain layers (apricot sand with ripple crests, rose-clay dirt, terracotta cliffs in bands) into `Art/Terrain Textures and Layers/Painted/`, and removes the photographic normal maps. The layers are changed in place, so every level keeps its painted layout. |
+| Terrain painter | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmTerrainStyler.cs` | Generates a tileable painted texture for each of the 8 terrain layers (apricot sand with ripple crests, rose-clay dirt, terracotta cliffs in bands) into `Art/Terrain Textures and Layers/Painted/`, with no normal maps. Each level keeps its own painted layout. |
 | Prefab setup | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmPrefabSetup.cs` | Adds `SquashStretch` to enemies and spawners that can take damage, and turns on post-processing for the player camera. |
 | Settings | `Assets/_Project/Editor/AnimatedFilmLook/AnimatedFilmPalette.cs` | Every colour and number used above, in one file. |
 | Squash and stretch | `Assets/_Project/Runtime/Animation/SquashStretch.cs` | A springy squash on hit and a pop-in when an object appears. It keeps volume, and it scales only the model, so colliders keep their size. |
-| Bouncing pickups | `Assets/_Project/Runtime/Pickups/PickupAnimation.cs` | Pickups bounce like a rubber ball. The `bounce` checkbox brings back the old hover. |
+| Bouncing pickups | `Assets/_Project/Runtime/Pickups/PickupAnimation.cs` | Pickups bounce like a rubber ball, each starting at a random point in its bounce. Untick `bounce` for a gentle hover. |
 
 Main settings (from `AnimatedFilmPalette.cs`):
 
@@ -239,16 +243,16 @@ Main settings (from `AnimatedFilmPalette.cs`):
 
 <p align="center"><img src="docs/icon.png" alt="Hivewreck icon" width="160"></p>
 
-**Hivewreck** replaces the working title *Insect Planet*. The name says what you do: break into the insect hive and take down its queen. Web searches in December 2026 found no other game with this exact title. That is not a trademark check.
+The name says what you do: break into the insect hive and take down its queen. Web searches in December 2026 found no other game with this exact title. That is not a trademark check.
 
-The emblem is a hexagonal honeycomb badge with antennae, a cheeky bug face and a crack running through the rim. Its colours match the animated-film palette: warm amber-to-coral, dark plum outlines, mint antenna tips that echo the green menu buttons, and cream sparkles. The lettering uses Sofachrome, the font the menus used before the switch to Fredoka.
+The emblem is a hexagonal honeycomb badge with antennae, a cheeky bug face and a crack running through the rim. Its colours match the animated-film palette: warm amber-to-coral, dark plum outlines, mint antenna tips and cream sparkles. The lettering uses Sofachrome.
 
-| Where | What was changed |
+| Where | What it uses |
 |---|---|
-| Main menu title | `TitleText` in `Assets/_Project/Content/Prefabs/UI/UIManagerMainMenu.prefab` is now `TitleLogo`, an Image showing the logo (300 × 72, aspect kept). The scene override that set the title text to "Space Shooter" was removed from `MainMenu.unity`. |
-| Product name | `productName` in `ProjectSettings/ProjectSettings.asset` changed from `3DFPS` to `Hivewreck` (window title and default build name) |
+| Main menu title | `TitleLogo`, an Image showing the logo (300 × 72, aspect kept), in `Assets/_Project/Content/Prefabs/UI/UIManagerMainMenu.prefab` |
+| Product name | `productName` in `ProjectSettings/ProjectSettings.asset` is `Hivewreck` (window title and default build name) |
 | App icon | Default icon for all platforms: `Assets/_Project/Content/Art/UI/Logo/Hivewreck_Icon.png` (1024 × 1024) |
-| Splash screen | `Hivewreck_Logo.png` added as a splash-screen logo for 2 seconds |
+| Splash screen | `Hivewreck_Logo.png` as a splash-screen logo for 2 seconds |
 | README | `docs/logo.png` and `docs/icon.png` |
 
 | File | Size | Use |
@@ -257,13 +261,11 @@ The emblem is a hexagonal honeycomb badge with antennae, a cheeky bug face and a
 | `Assets/_Project/Content/Art/UI/Logo/Hivewreck_Icon.png` | 1024 × 1024 | Emblem only, used as the app icon |
 | `Tools/Logo/make_logo.py` | — | Pillow script that draws both images. Run `python Tools/Logo/make_logo.py "Assets/_Project/Content/Art/UI/sofachrome rg.ttf" <out_dir>` to redraw them. |
 
-Earlier versions of the three edited Unity files are in the Git history.
-
 ---
 
 ## Interface
 
-The whole interface was rebuilt: new screens, a new HUD, settings that are saved, and full gamepad support. An editor tool builds every screen from code, so the layout can be rebuilt instead of edited by hand.
+Every screen is built from code by an editor tool, so the layout is rebuilt rather than edited by hand. Settings are saved, and every screen works with a gamepad.
 
 | | |
 |---|---|
@@ -281,7 +283,7 @@ _Captured in Unity 6000.3.29f1 at 1920 × 1080 by `Tools → Hivewreck UI → Ca
 | Level select | One card per level with a picture of the level and its best score, or "Not cleared yet". Levels 2 and 3 show a padlock and "Clear Level 1 first" / "Clear Level 2 first" until the level before them is cleared; a locked card can be selected but not started. |
 | Settings | Master and music volume, look sensitivity, invert look, fullscreen, resolution, and Reset. Values are saved in `PlayerPrefs` and applied at start-up. |
 | How to play | Keyboard and gamepad controls, and the goal of each level |
-| Credits | Team, course, font and gun-model credits |
+| Credits | Team, course, font and model credits |
 | Pause | Resume, Settings, Restart, Main Menu, Quit, over a blurred copy of the frame |
 | Level cleared / Wrecked | Score for the level, best score, kills and time, with Next Level, Restart or Retry, and Main Menu. A "New best" tag shows when you beat your best score. |
 | HUD | Health ring (turns coral and pulses below 30 %), lives, score and best score, weapon and ammo, a coral flash when you take damage, and the boss bar in Level 2 |
@@ -291,16 +293,17 @@ _Captured in Unity 6000.3.29f1 at 1920 × 1080 by `Tools → Hivewreck UI → Ca
 - **Screen stack:** `UIManager` remembers which screen you came from. Esc or the gamepad B button goes back one screen and restores the button you had selected. On the HUD, Esc or Start pauses the game.
 - **Gamepad and keyboard:** every screen opens with one control selected. Navigation is set by hand, so focus never jumps to a hidden screen. Moving the mouse over a button selects it too.
 - **Look:** panels and buttons use the subsurface UI shader, described in [docs/ui-subsurface.md](docs/ui-subsurface.md). Headings and buttons use Fredoka SemiBold, and body text and the HUD use Nunito Bold. Both are SIL Open Font License fonts from Google Fonts, cut to fixed weights from their variable versions. The colours are the logo's honey, coral, plum and cream.
+- **Scaling:** the canvas scales by height, so every aspect ratio, 21:9 included, keeps the full 1080 units of height.
 - **Pause:** pausing sets `Time.timeScale` to 0, so all UI animation uses unscaled time.
 - **Text contrast:** measured on the captures against the median background beside each label (WCAG 2.x). Body and hint text measure 6.3–12.7 : 1, button labels 10.7 : 1 and honey headings 4.6–6.4 : 1. The boss name sits over open sky, so it has a plum outline (14.7 : 1 against the outline).
 
 ### Rebuild the interface
 
 1. Open the project in Unity 6000.3.29f1.
-2. Choose **Tools → Hivewreck UI → Build Full UI**. It rebuilds both UI prefabs, restyles the boss bar, hooks the music up to the volume setting and cleans old overrides out of the four scenes.
+2. Choose **Tools → Hivewreck UI → Build Full UI**. It builds both UI prefabs, styles the boss bar, hooks the music up to the volume setting and cleans stray overrides out of the four scenes.
 3. Choose **Tools → Hivewreck UI → Capture UI Screenshots** to redraw `Screenshots/UI/` and run the focus check.
 
-The first build copies every file it changes into `_StyleBackup/UIOverhaul/`, which Git ignores. **Restore UI From Backup** puts those copies back. Objects a scene adds under a UI screen, such as the Level 2 boss bar, are moved to the new screen of the same name.
+The first build copies every file it changes into `_StyleBackup/UIOverhaul/`, which Git ignores. **Restore UI From Backup** puts those copies back. Objects a scene adds under a UI screen, such as the Level 2 boss bar, are kept on the screen of the same name.
 
 ---
 
@@ -329,7 +332,7 @@ From `Assets/_Project/Content/Prefabs/Input/InputActions.inputactions`:
 | Rendering | Universal Render Pipeline 17.3.0 (Forward path), Shader Graph (effect shaders), HLSL (stylized shader) |
 | Input | Unity Input System 1.20.1 |
 | UI | Unity UI (uGUI) 2.0.0 with legacy `Text`; fonts Fredoka and Nunito |
-| Other packages | Timeline 1.8.13, Unity Test Framework 1.6.0 (31 EditMode tests) |
+| Other packages | Timeline 1.8.13, Unity Test Framework 1.6.0 (75 EditMode tests) |
 | Third-party plugin | Google Mobile Ads Unity plugin (imported; no game script calls it) |
 | Builds | Windows (x86 player), WebGL (Gzip) |
 
@@ -341,13 +344,14 @@ From `Assets/_Project/Content/Prefabs/Input/InputActions.inputactions`:
 SpaceShooter/
 ├── Assets/
 │   ├── _Project/
-│   │   ├── Runtime/             # Gameplay systems and 77 C# scripts
-│   │   ├── Editor/              # Project-owned Unity Editor automation (art style, UI builder, gun models)
-│   │   ├── Tests/Editor/        # EditMode tests for settings, progress, screen history and gameplay maths
+│   │   ├── Runtime/             # Gameplay systems and 80 C# scripts
+│   │   ├── Editor/              # Unity Editor automation (art style, UI builder, gun and creature models, gameplay recorder)
+│   │   ├── Tests/Editor/        # EditMode tests for settings, progress, screen history, gameplay maths, model wiring and hit areas
 │   │   └── Content/
 │   │       ├── Scenes/          # MainMenu, Level1, Level2, Level3
 │   │       ├── Prefabs/         # Player, enemies, guns, pickups, environment, lights, UI
-│   │       ├── Art/             # Models, animations, textures and UI art
+│   │       ├── Art/             # Models, animations, textures and UI art (third-party models in Art/ThirdParty/)
+│   │       ├── Animation/       # Creature animator controllers
 │   │       ├── Audio/           # Music and sound effects
 │   │       ├── Materials/       # Project material instances
 │   │       ├── Rendering/       # URP assets and rendering configuration
@@ -358,9 +362,10 @@ SpaceShooter/
 │   ├── ExternalDependencyManager/
 │   ├── Plugins/
 │   └── UniversalRenderPipelineAssets/  # URP quality settings and presets the project uses
-├── docs/                        # Logo, icon and screenshots used in this README
-├── Tools/Logo/make_logo.py      # Script that draws the logo and icon (new)
-├── Screenshots/                 # Original scene screenshots; UI/ holds the interface captures
+├── docs/                        # Logo, icon, gameplay GIF and images used in this README
+├── Tools/Logo/make_logo.py      # Draws the logo and icon
+├── Tools/Media/frames_to_gif.py # Turns recorded gameplay frames into docs/gameplay.gif
+├── Screenshots/                 # Scene screenshots; UI/ holds the interface captures
 ├── Packages/manifest.json       # Unity package list
 └── ProjectSettings/             # Unity project settings (Unity version, quality, input)
 ```
@@ -373,14 +378,7 @@ SpaceShooter/
 
 - Unity **6000.3.29f1** (from `ProjectSettings/ProjectVersion.txt`), installed through Unity Hub
 - The Windows Build Support and Web Build Support modules, to make builds
-
-### Make a build
-
-Builds are not stored in the repository (`Build/` is in `.gitignore`). In Unity choose **File → Build Profiles**, pick Windows or Web, and press **Build**. From the command line, a Windows build is:
-
-```bash
-Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Build/Windows/Hivewreck.exe
-```
+- Git LFS, for the images, fonts and models
 
 ### Open the project in Unity
 
@@ -393,32 +391,60 @@ Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Build/Windows/Hi
 2. In Unity Hub, choose **Add** and pick the project folder. Open it with Unity 6000.3.29f1.
 3. Open `Assets/_Project/Content/Scenes/MainMenu.unity` and press Play.
 
+### Make a build
+
+Builds are not stored in the repository (`Build/` is in `.gitignore`). In Unity choose **File → Build Profiles**, pick Windows or Web, and press **Build**. From the command line, a Windows build is:
+
+```bash
+Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Build/Windows/Hivewreck.exe
+```
+
 ### Apply the animated-film art style
 
-1. Back up the project folder first. The tool changes materials and prefabs and saves every scene.
+The project already has the style applied. To apply it again, for example after adding materials:
+
+1. Back up the project folder first. The tool edits materials and prefabs and saves every scene.
 2. In Unity, choose **Tools → Animated Film Look → Convert Whole Project**.
 3. Check the Console for shader or script errors, then press Play.
 
 | Command | What it does |
 |---|---|
 | `Tools → Animated Film Look → Convert Whole Project` | Runs the steps below (materials, lights, terrain, prefabs, scenes) and saves the scenes listed in Build Settings |
-| `Steps → 1. Convert Materials` | Switches opaque URP Lit materials to the stylized shader and reimports the models |
-| `Steps → 2. Restyle Lights Prefab` | Rebuilds `Lights.prefab` as key/fill/bounce lights |
+| `Steps → 1. Convert Materials` | Puts opaque URP Lit materials on the stylized shader and reimports the models |
+| `Steps → 2. Restyle Lights Prefab` | Builds `Lights.prefab` as key/fill/bounce lights |
 | `Steps → 3. Add Squash & Stretch + Camera Post-Processing to Prefabs` | Adds `SquashStretch` to damageable enemies and spawners, and turns on post-processing for prefab cameras |
 | `Steps → 4. Style Open Scene` | Ambient light, fog, sky and colour grade for the open scene only, without saving |
-| `Steps → 5. Repaint Terrain Layers` | Regenerates the painted terrain textures and applies them to the 8 terrain layers |
-| `Revert Materials to URP` | Switches converted `.mat` files back to their original URP shader (model materials follow the postprocessor) |
+| `Steps → 5. Repaint Terrain Layers` | Generates the painted terrain textures and applies them to the 8 terrain layers |
+| `Revert Materials to URP` | Puts the `.mat` files back on their recorded URP shader (model materials follow the postprocessor) |
 
-The scene ambiance alone (lights, terrain, sky, fog and grade, without touching materials or prefabs) can be applied from the command line, which is how this branch was styled:
+From the command line:
 
 ```bash
+# Scene ambiance: lights, terrain, sky, fog and grade
 Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ApplyAmbianceFromCommandLine
 
 # Materials and prefabs (steps 1 and 3)
 Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ConvertMaterialsFromCommandLine
 ```
 
-Run **Build Full UI** with `-forceThumbnails` afterwards so the level cards show the new look.
+Run **Build Full UI** with `-forceThumbnails` afterwards so the level cards match the scenes.
+
+### Record the gameplay GIF
+
+`Tools → Media → Record Gameplay Frames` (`Assets/_Project/Editor/Media/GameplayRecorder.cs`) works like this:
+
+- It opens Level 1 and enters Play Mode at a fixed 15 frames per second.
+- An autopilot plays through `InputManager`: it heads for the nearest bug or hive, turns with the same maths as mouse look, strafes and fires when on target.
+- Recording starts once a bug is within 35 m (or after 40 s). It saves 8 seconds of the player camera, with the HUD, to `Logs/GameplayFrames/`.
+- The player is invincible for the recording. Nothing in the project is saved.
+
+```bash
+# Unity must not have the project open; leave out -quit, the recorder exits by itself
+Unity.exe -batchmode -projectPath . -executeMethod MediaTools.GameplayRecorder.RecordFromCommandLine
+
+# Needs Pillow (pip install pillow)
+python Tools/Media/frames_to_gif.py Logs/GameplayFrames docs/gameplay.gif --width 600 --fps 15
+```
 
 ---
 
@@ -444,27 +470,30 @@ Unity.exe -batchmode -projectPath . -executeMethod UIOverhaulTools.UIOverhaulCap
 |---|---|---|---|
 | Script compile (Unity 6000.3.29f1) | Game scripts, editor tools and tests | all in `Assets/_Project` | 0 errors, 0 warnings |
 | EditMode tests (`Assets/_Project/Tests/Editor/UILogicTests.cs`) | Settings load, save, clamp and reset; best scores per level; results formatting; next-level order; resolution list; screen history; level unlock order | 1 | 25 of 25 pass |
-| EditMode tests (`Assets/_Project/Tests/Editor/GameplayTests.cs`) | Mouse look the same at 60 and 240 fps and unchanged at 60 fps; stick look as a rate per second; movement easing reaches full speed in the set time; projectile sweep stops at a target with `Health` and not at a wall | 1 | 6 of 6 pass |
+| EditMode tests (`Assets/_Project/Tests/Editor/GameplayTests.cs`) | Mouse look the same at 60 and 240 fps; stick look as a rate per second; movement easing reaches full speed in the set time; projectile sweep stops at a target with `Health` and not at a wall | 1 | 6 of 6 pass |
+| EditMode tests (`Assets/_Project/Tests/Editor/ModelSwapTests.cs`) | For the 5 enemy and 3 gun prefabs: each enemy's animator has the booleans its `Enemy` sets and a clip in every state; the death state is reachable and plays on the creature model; only the creature or blaster model draws, and no animation clip can switch on a hidden mesh | 1 | 23 of 23 pass |
+| EditMode tests (`Assets/_Project/Tests/Editor/HitAreaTests.cs`) | Layers: the hit area meets only shots and explosions; player shots are on their own layer; shots pass each enemy's hidden body and stop at its hit area; the hit area damages its enemy and is not part of the ragdoll; mid-stride, the hit area covers at least 99% of the creature's drawn outline from three sides, posed in under 2 ms on the main thread | 1 | 21 of 21 pass |
 | UI focus check (`UIOverhaulCapture`) | All 10 screens: each screen with controls opens with one selected (the HUD has none); explicit navigation stays on the screen; every button has an action | 2 scenes | Pass |
 
 What this does **not** cover:
 
 - The stylized shader on a phone. It renders in the editor captures on Windows (no magenta, banded shading), but no mobile GPU was tried.
-- The shotgun and electro gun models in a running game. Only the pistol, which is equipped at the start, appears in the captures; the other two were fitted by the same code.
-- Gameplay behaviour. The interface was built and captured in the editor on Unity 6, but the game was not played through in play mode after the upgrade.
+- The shotgun and electro gun models in a running game. Only the pistol, which is equipped at the start, appears in the captures; the other two are fitted by the same code.
+- Gameplay beyond the recorded clip. The gameplay recorder plays 8 seconds of Level 1 in Play Mode. No level has been played through to the end in an automated run, and no creature's death animation has been watched in play.
 - Unlocking in a real run. The unlock rules are tested; clearing a level in play and seeing the next card open was not tried.
 
 ---
 
 ## Limitations and next steps
 
-- **No current build:** no build has been made with Unity 6 yet, so the game can only be played in the editor until one is made. Publishing builds as GitHub Release assets would keep them out of the repository.
-- **Saved progress resets after the rename (Windows):** the Windows player stores `PlayerPrefs` under the company and product name, so after changing `3DFPS` to `Hivewreck` the game starts with a fresh high score and lives.
-- **Few gameplay tests:** 6 tests cover look, movement easing and the projectile sweep; the other 25 cover the interface and level unlocking. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
+- **No published build:** builds are not stored in the repository and none is published, so the game is played in the editor or from a local build. Publishing builds as GitHub Release assets would keep them out of the repository.
+- **Few gameplay tests:** 6 tests cover look, movement easing and the projectile sweep, 23 check the model wiring and 21 the hit areas; the other 25 cover the interface and level unlocking. Play-mode tests for `Health`, `Gun` reloads and `AmmoTracker` would catch regressions.
 - **Interface not played with a real gamepad:** the focus check runs in the editor. Moving through every menu with a gamepad in a running game is still to do.
-- **Some scenery lets shots through:** as before, a projectile stops only at a collider with a `Health` component. Walls and rocks meant to block shots carry an always-invincible `Health`; scenery without one lets shots pass. Giving every blocking piece a `Health` would close the gaps.
-- **Mobile performance unknown:** post-processing and the extra shader work have not been measured on a phone, and the Google Mobile Ads plugin suggests a mobile target was planned.
-- **Enemy and level models unchanged:** the guns have new models, but the insects and level pieces keep their shapes and get the new look through materials, light and motion. The insects have ragdolls and animations rigged to their current models, so replacing them is a larger job. Rounder shapes would be the next step toward the full style.
+- **Some scenery lets shots through:** a projectile stops only at a collider with a `Health` component. Walls and rocks meant to block shots carry an always-invincible `Health`; scenery without one lets shots pass. Giving every blocking piece a `Health` would close the gaps.
+- **Mobile performance unknown:** post-processing and the shader work have not been measured on a phone, and the Google Mobile Ads plugin suggests a mobile target was planned.
+- **Level pieces are simple shapes:** the levels get their look from materials, light and motion. Rounder level models would be the next step toward the full style.
+- **Squash on death:** an enemy that dies in the middle of a squash keeps that squash as it falls, so it can look slightly sheared.
+- **Hit areas in a crowd:** each creature's hit area is posed only when a shot's path comes near it, so the cost grows with the number of creatures a burst passes. It has been measured on one creature at a time, not with a full wave on screen.
 
 ---
 
@@ -491,7 +520,8 @@ Third-party items in the project keep their own licences and are not covered by 
 | Nunito font (body text and HUD) | `Assets/_Project/Content/Art/UI/Fonts/Nunito-Bold.ttf` | SIL Open Font License 1.1 (`Fonts/Nunito-OFL.txt`); a fixed-weight cut of the variable font from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nunito) |
 | Sofachrome font (logo lettering) | `Assets/_Project/Content/Art/UI/sofachrome rg.ttf` | The font author's licence; source in `Assets/_Project/Content/Art/UI/Font Source.txt` |
 | Kenney Blaster Kit 2.1 (gun models) | `Assets/_Project/Content/Art/ThirdParty/KenneyBlasterKit/` | CC0 1.0, public domain (`KenneyBlasterKit/License.txt`); from [kenney.nl](https://kenney.nl/assets/blaster-kit). Credit is not required, but it is given in the game's credits. |
-| URP settings and presets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package content (the unused URP sample scene and assets were removed) |
+| Quaternius Easy Animated Enemy Pack (spider and wasp models) | `Assets/_Project/Content/Art/ThirdParty/QuaterniusEasyEnemies/` | CC0 1.0, public domain (`QuaterniusEasyEnemies/License.txt`); from [quaternius.itch.io](https://quaternius.itch.io/animated-easy-enemies). Credit is not required, but it is given in the game's credits. |
+| URP settings and presets | `Assets/UniversalRenderPipelineAssets/` | Unity's terms for package content |
 
 ---
 
@@ -501,3 +531,5 @@ Third-party items in the project keep their own licences and are not covered by 
 - [Universal Render Pipeline 17 documentation](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.3/manual/index.html)
 - [Unity Input System documentation](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/index.html)
 - [Google Mobile Ads Unity plugin](https://github.com/googleads/googleads-mobile-unity)
+- [Kenney Blaster Kit](https://kenney.nl/assets/blaster-kit)
+- [Quaternius Easy Animated Enemy Pack](https://quaternius.itch.io/animated-easy-enemies)

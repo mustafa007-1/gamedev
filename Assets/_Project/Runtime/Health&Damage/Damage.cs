@@ -85,11 +85,7 @@ public class Damage : MonoBehaviour
     /// <param name="collision">The Collision that has been collided with</param>
     private void DealDamage(Collision collision)
     {
-        Health collidedHealth = collision.gameObject.GetComponentInParent<Health>();
-        if (collidedHealth == null && collision.rigidbody != null)
-        {
-            collidedHealth = collision.rigidbody.GetComponent<Health>();
-        }
+        Health collidedHealth = Health.FindFor(collision.collider);
         if (collidedHealth != null)
         {
             if (collidedHealth.teamId != this.teamId)
@@ -114,11 +110,7 @@ public class Damage : MonoBehaviour
     /// <param name="collision">The Collider that has been collided with</param>
     private void DealDamage(Collider collision)
     {
-        Health collidedHealth = collision.gameObject.GetComponentInParent<Health>();
-        if (collidedHealth == null && collision.attachedRigidbody != null)
-        {
-            collidedHealth = collision.attachedRigidbody.GetComponent<Health>();
-        }
+        Health collidedHealth = Health.FindFor(collision);
         if (collidedHealth != null)
         {
             if (collidedHealth.teamId != this.teamId)
