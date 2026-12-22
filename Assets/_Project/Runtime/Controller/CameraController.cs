@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using System.Runtime.InteropServices.ComTypes;
 using UnityEngine;
 
 /// <summary>
@@ -97,28 +96,20 @@ public class CameraController : MonoBehaviour
     {
         float verticalLookInput = inputManager.verticalLookAxis;
         Vector3 cameraRotation = controledCamera.transform.rotation.eulerAngles;
-        float newXRotation = 0;
-        float lookStep = verticalLookInput * rotationSpeed * GameSettings.Sensitivity * Time.deltaTime;
+        // Pitch as a signed angle (-90 up .. 90 down), so a large mouse jump can't wrap past the clamp.
+        float pitch = Mathf.DeltaAngle(0f, cameraRotation.x);
+        float lookStep = LookMath.Degrees(verticalLookInput, inputManager.lookIsPointerDelta, rotationSpeed,
+            GameSettings.Sensitivity, Time.deltaTime);
         // The settings screen flips whatever direction this camera was set up with.
         if (invert != GameSettings.InvertY)
         {
-            newXRotation  = cameraRotation.x - lookStep;
+            pitch -= lookStep;
         }
         else
         {
-            newXRotation = cameraRotation.x + lookStep;
+            pitch += lookStep;
         }
-
-        // clamp the rotation 360 - 270 is up 0 - 90 is down
-        // Because of the way eular angles work with Unity's rotations we have to act differently when clamping the rotation
-        if (newXRotation < 270 && newXRotation >= 180)
-        {
-            newXRotation = 270;
-        }
-        else if (newXRotation > 90 && newXRotation < 180)
-        {
-            newXRotation = 90;
-        }
+        float newXRotation = Mathf.Clamp(pitch, -90f, 90f);
         controledCamera.transform.rotation = Quaternion.Euler(new Vector3(newXRotation, cameraRotation.y, cameraRotation.z));
     }
 }

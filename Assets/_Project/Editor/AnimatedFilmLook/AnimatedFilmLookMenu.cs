@@ -30,6 +30,7 @@ namespace AnimatedFilmLookTools
             try
             {
                 log.Add(AnimatedFilmMaterialConverter.ConvertAll().ToString());
+                log.Add(AnimatedFilmModelMaterialPostprocessor.ReimportModels());
                 log.Add(AnimatedFilmSceneStyler.RestyleLightsPrefab());
                 log.Add(AnimatedFilmTerrainStyler.RestyleTerrainLayers());
                 log.Add(AnimatedFilmPrefabSetup.Run());
@@ -46,7 +47,11 @@ namespace AnimatedFilmLookTools
         [MenuItem(Root + "Steps/1. Convert Materials", priority = 20)]
         private static void ConvertMaterials()
         {
-            Report(new List<string> { AnimatedFilmMaterialConverter.ConvertAll().ToString() });
+            Report(new List<string>
+            {
+                AnimatedFilmMaterialConverter.ConvertAll().ToString(),
+                AnimatedFilmModelMaterialPostprocessor.ReimportModels(),
+            });
         }
 
         [MenuItem(Root + "Steps/2. Restyle Lights Prefab", priority = 21)]
@@ -103,11 +108,46 @@ namespace AnimatedFilmLookTools
             }
         }
 
+        /// <summary>
+        /// Batch-mode entry: the material and prefab steps (animated-film shader on opaque URP materials,
+        /// the same shader on the materials inside model files, squash and stretch on enemies, post-processing on
+        /// prefab cameras). Scenes are left alone.
+        /// Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ConvertMaterialsFromCommandLine
+        /// </summary>
+        public static void ConvertMaterialsFromCommandLine()
+        {
+            int exitCode = 0;
+            try
+            {
+                var log = new List<string>
+                {
+                    AnimatedFilmMaterialConverter.ConvertAll().ToString(),
+                    AnimatedFilmModelMaterialPostprocessor.ReimportModels(),
+                    AnimatedFilmPrefabSetup.Run(),
+                };
+                Debug.Log("[Animated Film Look]\n" + string.Join("\n", log));
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                exitCode = 1;
+            }
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(exitCode);
+            }
+        }
+
         [MenuItem(Root + "Revert Materials to URP", priority = 50)]
         private static void RevertMaterials()
         {
             int reverted = AnimatedFilmMaterialConverter.RevertAll();
-            Report(new List<string> { "Materials switched back to their original URP shader: " + reverted });
+            Report(new List<string>
+            {
+                "Materials switched back to their original URP shader: " + reverted,
+                "Materials inside model files keep the stylized shader while AnimatedFilmModelMaterialPostprocessor.cs exists. " +
+                "Delete that file and reimport the models to switch them back too.",
+            });
         }
 
         private static string StyleAllBuildScenes()

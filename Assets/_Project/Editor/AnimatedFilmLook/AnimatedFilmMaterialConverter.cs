@@ -12,6 +12,7 @@ namespace AnimatedFilmLookTools
     internal static class AnimatedFilmMaterialConverter
     {
         private const string OriginalShaderTag = "AnimatedFilmOriginalShader";
+        private const string ProjectRoot = "Assets/_Project";
         private static readonly string[] ConvertibleShaders =
         {
             "Universal Render Pipeline/Lit",
@@ -66,11 +67,7 @@ namespace AnimatedFilmLookTools
                 }
 
                 Undo.RecordObject(material, "Convert to Animated Film Lit");
-                bool emissionOn = material.IsKeywordEnabled("_EMISSION");
-                material.SetOverrideTag(OriginalShaderTag, material.shader.name);
-                material.shader = stylized;
-                // Keep the inspector toggle in step with the keyword URP/Lit left on the material.
-                material.SetFloat("_EmissionEnabled", emissionOn ? 1f : 0f);
+                ApplyStylized(material, stylized);
                 EditorUtility.SetDirty(material);
                 report.Converted++;
             }
@@ -85,7 +82,8 @@ namespace AnimatedFilmLookTools
             int reverted = 0;
             foreach (Material material in FindProjectMaterials())
             {
-                if (stylized == null || material.shader != stylized)
+                // Materials inside model files follow AnimatedFilmModelMaterialPostprocessor, not this.
+                if (stylized == null || material.shader != stylized || !IsEditableMaterialFile(material))
                 {
                     continue;
                 }
@@ -108,9 +106,26 @@ namespace AnimatedFilmLookTools
             return reverted;
         }
 
+        /// <summary>True for an opaque URP Lit / Simple Lit material: the only kind the stylized shader replaces.</summary>
+        public static bool CanConvert(Material material)
+        {
+            return material != null && IsConvertible(material.shader) && !IsTransparent(material);
+        }
+
+        /// <summary>Switches one material to the stylized shader, remembering the original for Revert.</summary>
+        public static void ApplyStylized(Material material, Shader stylized)
+        {
+            bool emissionOn = material.IsKeywordEnabled("_EMISSION");
+            material.SetOverrideTag(OriginalShaderTag, material.shader.name);
+            material.shader = stylized;
+            // Keep the inspector toggle in step with the keyword URP/Lit left on the material.
+            material.SetFloat("_EmissionEnabled", emissionOn ? 1f : 0f);
+        }
+
+        // The game's own content only: Unity's URP sample assets are not part of the game.
         private static IEnumerable<Material> FindProjectMaterials()
         {
-            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { ProjectRoot }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
