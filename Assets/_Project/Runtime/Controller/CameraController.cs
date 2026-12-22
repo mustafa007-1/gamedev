@@ -82,7 +82,7 @@ public class CameraController : MonoBehaviour
     /// </summary>
     void SetUpInputManager()
     {
-        inputManager = FindObjectOfType<InputManager>();
+        inputManager = FindFirstObjectByType<InputManager>();
     }
 
     /// <summary>

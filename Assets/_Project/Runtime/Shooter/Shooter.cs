@@ -243,7 +243,7 @@ public class Shooter : MonoBehaviour
     {
         if (inputManager == null)
         {
-            inputManager = FindObjectOfType<InputManager>();
+            inputManager = FindFirstObjectByType<InputManager>();
         }
         if (inputManager == null)
         {

@@ -21,6 +21,7 @@ namespace UIOverhaulTools
         public Sprite Scrim;
         public Sprite SoftRect;
         public Sprite Check;
+        public Sprite Lock;
         public Sprite Logo;
         public Sprite Crosshair;
         /// <summary>One per level scene; null where no thumbnail could be rendered.</summary>
@@ -57,6 +58,7 @@ namespace UIOverhaulTools
             kit.Scrim = WriteSprite("scrim_left", 512, 8, ScrimAlpha, Vector4.zero);
             kit.SoftRect = WriteSprite("soft_rect", 64, 64, SoftRectAlpha, new Vector4(20, 20, 20, 20));
             kit.Check = WriteSprite("check", 64, 64, CheckAlpha, Vector4.zero);
+            kit.Lock = WriteSprite("lock", 128, 128, LockAlpha, Vector4.zero);
             kit.Logo = Require<Sprite>(UIOverhaulStyle.LogoPath);
             kit.Crosshair = Require<Sprite>(UIOverhaulStyle.CrosshairPath);
             log.Add("Generated sprites in " + UIOverhaulStyle.GeneratedArtFolder);
@@ -211,6 +213,27 @@ namespace UIOverhaulTools
             return Coverage(d - 5f);
         }
 
+        /// <summary>A padlock: rounded body, a shackle on top and a keyhole cut out.</summary>
+        private static float LockAlpha(float x, float y, int w, int h)
+        {
+            var p = new Vector2(x, y);
+
+            const float bodyRadius = 12f;
+            float qx = Mathf.Abs(x - 64f) - (40f - bodyRadius);
+            float qy = Mathf.Abs(y - 42f) - (30f - bodyRadius);
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            float body = Coverage(outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - bodyRadius);
+
+            float arc = y >= 72f ? Mathf.Abs((p - new Vector2(64f, 72f)).magnitude - 24f) : float.MaxValue;
+            float legs = Mathf.Min(SegmentDistance(p, new Vector2(40f, 72f), new Vector2(40f, 60f)),
+                                   SegmentDistance(p, new Vector2(88f, 72f), new Vector2(88f, 60f)));
+            float shackle = Coverage(Mathf.Min(arc, legs) - 7f);
+
+            float keyhole = Mathf.Max(Coverage((p - new Vector2(64f, 48f)).magnitude - 8f),
+                                      Coverage(SegmentDistance(p, new Vector2(64f, 48f), new Vector2(64f, 28f)) - 4f));
+            return Mathf.Max(body * (1f - keyhole), shackle);
+        }
+
         private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
         {
             Vector2 ab = b - a;
@@ -266,6 +289,7 @@ namespace UIOverhaulTools
             {
                 camera.targetTexture = target;
                 camera.Render();
+                camera.Render(); // the first frame can still miss materials that finish loading during it
                 RenderTexture.active = target;
                 image = new Texture2D(ThumbnailWidth, ThumbnailHeight, TextureFormat.RGB24, false, false);
                 image.ReadPixels(new Rect(0, 0, ThumbnailWidth, ThumbnailHeight), 0, 0);

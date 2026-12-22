@@ -34,3 +34,6 @@ Desktop.ini
 # Local, single-use backups written by the Hivewreck UI editor tools
 _StyleBackup/UIOverhaul/
 _StyleBackup/UISubsurface/
+
+# Unity 6 solution format
+*.slnx

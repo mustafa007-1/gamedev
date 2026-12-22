@@ -19,7 +19,7 @@ namespace AnimatedFilmLookTools
         {
             bool proceed = EditorUtility.DisplayDialog(DialogTitle,
                 "This changes materials, the Lights prefab, enemy and pickup prefabs, and saves every scene in Build Settings.\n\n" +
-                "This project is not under version control. Back it up (copy the folder) before continuing.",
+                "Commit or back up your work before continuing.",
                 "Convert", "Cancel");
             if (!proceed || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
@@ -31,6 +31,7 @@ namespace AnimatedFilmLookTools
             {
                 log.Add(AnimatedFilmMaterialConverter.ConvertAll().ToString());
                 log.Add(AnimatedFilmSceneStyler.RestyleLightsPrefab());
+                log.Add(AnimatedFilmTerrainStyler.RestyleTerrainLayers());
                 log.Add(AnimatedFilmPrefabSetup.Run());
                 log.Add(StyleAllBuildScenes());
             }
@@ -65,6 +66,41 @@ namespace AnimatedFilmLookTools
         {
             AnimatedFilmSceneStyler.StyleActiveScene();
             Report(new List<string> { "Open scene styled. Save it to keep the changes." });
+        }
+
+        [MenuItem(Root + "Steps/5. Repaint Terrain Layers", priority = 24)]
+        private static void RepaintTerrain()
+        {
+            Report(new List<string> { AnimatedFilmTerrainStyler.RestyleTerrainLayers() });
+        }
+
+        /// <summary>
+        /// Batch-mode entry: the scene ambiance only (light rig, painted terrain, sky, fog, grade),
+        /// saved into every Build Settings scene. Materials and prefabs are left alone.
+        /// Unity.exe -batchmode -projectPath . -executeMethod AnimatedFilmLookTools.AnimatedFilmLookMenu.ApplyAmbianceFromCommandLine
+        /// </summary>
+        public static void ApplyAmbianceFromCommandLine()
+        {
+            int exitCode = 0;
+            try
+            {
+                var log = new List<string>
+                {
+                    AnimatedFilmSceneStyler.RestyleLightsPrefab(),
+                    AnimatedFilmTerrainStyler.RestyleTerrainLayers(),
+                    StyleAllBuildScenes(),
+                };
+                Debug.Log("[Animated Film Look]\n" + string.Join("\n", log));
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                exitCode = 1;
+            }
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(exitCode); // never close an editor someone is working in
+            }
         }
 
         [MenuItem(Root + "Revert Materials to URP", priority = 50)]

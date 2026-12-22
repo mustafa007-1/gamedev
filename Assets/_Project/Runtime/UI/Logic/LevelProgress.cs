@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -42,6 +43,31 @@ public static class LevelProgress
         PlayerPrefs.SetInt(Key(sceneName), safeScore);
         PlayerPrefs.Save();
         return true;
+    }
+
+    /// <summary>True once the level has been cleared at least once.</summary>
+    public static bool HasCleared(string sceneName)
+    {
+        return GetBest(sceneName) != NeverCleared;
+    }
+
+    /// <summary>
+    /// Levels open in order: a level with no required scene (the first) is always open,
+    /// any other opens once its required scene has been cleared.
+    /// </summary>
+    public static bool IsUnlocked(string requiredScene)
+    {
+        return string.IsNullOrEmpty(requiredScene) || HasCleared(requiredScene);
+    }
+
+    /// <summary>The scene that must be cleared before the level at index, or null for the first.</summary>
+    public static string RequiredScene(IList<string> orderedScenes, int index)
+    {
+        if (orderedScenes == null || index <= 0 || index >= orderedScenes.Count)
+        {
+            return null;
+        }
+        return orderedScenes[index - 1];
     }
 
     public static void Clear(string sceneName)

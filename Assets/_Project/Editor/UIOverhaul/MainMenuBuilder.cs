@@ -144,8 +144,14 @@ namespace UIOverhaulTools
                 Sprite thumbnail = factory.Kit.LevelThumbnails != null && i < factory.Kit.LevelThumbnails.Length
                     ? factory.Kit.LevelThumbnails[i]
                     : null;
-                cards.Add(LevelCardButton(factory, panel, Path.GetFileNameWithoutExtension(scenes[i]), i + 1, thumbnail,
-                    new Vector2(x, 15f)));
+                Button card = LevelCardButton(factory, panel, Path.GetFileNameWithoutExtension(scenes[i]), i + 1, thumbnail,
+                    new Vector2(x, 15f));
+                LevelCard levelCard = card.GetComponent<LevelCard>();
+                string required = LevelProgress.RequiredScene(scenes, i);
+                levelCard.requiredScene = required != null ? Path.GetFileNameWithoutExtension(required) : "";
+                levelCard.requiredLabel = required != null ? "Level " + i : "";
+                levelCard.lockOverlay = required != null ? LockOverlay(factory, card.transform).gameObject : null;
+                cards.Add(card);
             }
             UIFactory.ChainHorizontal(cards, back, back);
             UIFactory.SetNavigation(back, cards[0], cards[0], null, null);
@@ -183,6 +189,17 @@ namespace UIOverhaulTools
             levelCard.bestText = best;
             UIFactory.OnClick(card, levelCard.Play);
             return card;
+        }
+
+        /// <summary>A plum veil over the thumbnail with a padlock, shown while the level is locked.</summary>
+        private static RectTransform LockOverlay(UIFactory factory, Transform card)
+        {
+            Image veil = UIFactory.Picture(card, "Lock", factory.Kit.SoftRect, TopCenter, new Vector2(0f, -22f),
+                new Vector2(300f, 169f), new Color(UIOverhaulStyle.Plum.r, UIOverhaulStyle.Plum.g, UIOverhaulStyle.Plum.b, 0.78f), false);
+            UIFactory.Picture(veil.transform, "Padlock", factory.Kit.Lock, Center, Vector2.zero,
+                new Vector2(84f, 84f), UIOverhaulStyle.Cream, false);
+            veil.gameObject.SetActive(false); // LevelCard shows it when the level is locked
+            return veil.rectTransform;
         }
 
         // ---------- How to play ----------
@@ -264,7 +281,7 @@ namespace UIOverhaulTools
             CreditsLine(panel, "Bahria University", ref y);
             y -= 18f;
             CreditsHeading(panel, "ALSO", ref y);
-            CreditsLine(panel, "Display font: Sofachrome (dafont.com/sofachrome.font)", ref y);
+            CreditsLine(panel, "Fonts: Fredoka and Nunito (SIL Open Font License)", ref y);
             CreditsLine(panel, "Made with Unity", ref y);
 
             UIFactory.SetNavigation(back, null, null, null, null);

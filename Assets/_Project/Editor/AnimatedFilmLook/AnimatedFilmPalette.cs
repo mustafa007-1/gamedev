@@ -38,8 +38,8 @@ namespace AnimatedFilmLookTools
 
         // Atmospheric perspective: distant things fade into a soft lavender haze.
         public static readonly Color FogColor = new Color(0.62f, 0.64f, 0.82f);
-        public const float FogStart = 30f;
-        public const float FogEnd = 160f;
+        public const float FogStart = 45f;
+        public const float FogEnd = 300f;
 
         // Sky
         public static readonly Color SkyTint = new Color(0.55f, 0.65f, 0.95f);

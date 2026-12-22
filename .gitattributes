@@ -67,3 +67,10 @@
 *.unity3d filter=lfs diff=lfs merge=lfs -text
 *.data filter=lfs diff=lfs merge=lfs -text
 *.bmp filter=lfs diff=lfs merge=lfs -text
+
+# Binary-serialised Unity assets. These keep their .asset extension, so the text rule above
+# would rewrite their bytes (CRLF -> LF) and corrupt them. Store them byte for byte.
+Assets/_Project/Content/Terrains/*.asset binary
+Assets/_Project/Content/Art/New?Terrain.asset binary
+**/NavMesh.asset binary
+**/LightingData.asset binary

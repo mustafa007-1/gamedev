@@ -4,6 +4,16 @@
 public static class LevelFlow
 {
     public const int MainMenuIndex = 0;
+    public const int FirstLevelIndex = 1;
+
+    /// <summary>
+    /// The build index of the level that must be cleared before this one opens, or -1 when
+    /// nothing is required (the main menu and the first level).
+    /// </summary>
+    public static int RequiredLevelIndex(int buildIndex)
+    {
+        return buildIndex > FirstLevelIndex ? buildIndex - 1 : -1;
+    }
 
     /// <summary>The next scene's build index, or the main menu after the last scene.</summary>
     public static int NextSceneIndex(int current, int sceneCount)
