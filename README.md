@@ -10,11 +10,14 @@ Hivewreck is a 3D first-person shooter for Windows and the web, made as a team s
 ![C#](https://img.shields.io/badge/C%23-9.0-239120?logo=csharp)
 ![Render pipeline](https://img.shields.io/badge/URP-17.3.0-4B4B4B)
 ![Platforms](https://img.shields.io/badge/builds-Windows%20%7C%20WebGL-blue)
+[![Play in your browser](https://img.shields.io/badge/play-in%20your%20browser-FFB23E)](https://mustafa007-1.github.io/gamedev/)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > **Course / context:** Game Development (AIC 377) · BS Artificial Intelligence, Bahria University
 > **Team of 3:** Abdullah Khan, Ammar Sultan, Mustafa Waheed (names from the game's About screen)
 > **My role:** Project lead and core senior developer
+
+**Play it in your browser:** <https://mustafa007-1.github.io/gamedev/> (desktop browser with keyboard and mouse, or a gamepad; the first load downloads about 30 MB)
 
 ![Hivewreck main menu](Screenshots/UI/menu_0_MainPage.png)
 
@@ -59,7 +62,7 @@ _Eight seconds of Level 1 in Play Mode, recorded by `GameplayRecorder` (see [Rec
 | What happens when I get hit? | You lose health. After a hit you are invincible for 3 seconds. At 0 health you lose a life and respawn at the last checkpoint after 3 seconds. |
 | How do I recover? | Pick up health, ammo and extra-life items placed in the levels. |
 | Is my progress kept? | Score, high score, lives and health are saved with Unity `PlayerPrefs` between levels and sessions. |
-| Can I play without installing Unity? | Not from this repository: builds are not stored in Git. Make one with Unity 6 (see [Make a build](#make-a-build)). |
+| Can I play without installing Unity? | Yes, in a desktop browser: the Web build is on GitHub Pages at <https://mustafa007-1.github.io/gamedev/>. Builds are not stored on `main`; to make your own, see [Make a build](#make-a-build). |
 
 ---
 
@@ -345,7 +348,7 @@ SpaceShooter/
 ├── Assets/
 │   ├── _Project/
 │   │   ├── Runtime/             # Gameplay systems and 80 C# scripts
-│   │   ├── Editor/              # Unity Editor automation (art style, UI builder, gun and creature models, gameplay recorder)
+│   │   ├── Editor/              # Unity Editor automation (art style, UI builder, gun and creature models, gameplay recorder, Web build)
 │   │   ├── Tests/Editor/        # EditMode tests for settings, progress, screen history, gameplay maths, model wiring and hit areas
 │   │   └── Content/
 │   │       ├── Scenes/          # MainMenu, Level1, Level2, Level3
@@ -363,6 +366,7 @@ SpaceShooter/
 │   ├── Plugins/
 │   └── UniversalRenderPipelineAssets/  # URP quality settings and presets the project uses
 ├── docs/                        # Logo, icon, gameplay GIF and images used in this README
+├── Tools/Deploy/build-web.bat   # Command-line Web (WebGL) build into Build/Web
 ├── Tools/Logo/make_logo.py      # Draws the logo and icon
 ├── Tools/Media/frames_to_gif.py # Turns recorded gameplay frames into docs/gameplay.gif
 ├── Screenshots/                 # Scene screenshots; UI/ holds the interface captures
@@ -397,6 +401,12 @@ Builds are not stored in the repository (`Build/` is in `.gitignore`). In Unity 
 
 ```bash
 Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Build/Windows/Hivewreck.exe
+```
+
+A Web build goes to `Build/Web`. In Unity choose **Hivewreck → Build → Web (WebGL)**, or close Unity and run `Tools/Deploy/build-web.bat` (it calls `BuildTools.WebBuild.BuildFromCommandLine` and writes `Logs/web-build.log`):
+
+```bash
+Unity.exe -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod BuildTools.WebBuild.BuildFromCommandLine -logFile Logs/web-build.log
 ```
 
 ### Apply the animated-film art style
@@ -451,7 +461,22 @@ python Tools/Media/frames_to_gif.py Logs/GameplayFrames docs/gameplay.gif --widt
 
 ## Deployment
 
-A Web build is a static site: `index.html` plus compressed files. Decompression fallback is on in Player Settings, so a host doesn't need to send special compression headers. It can go on any static host. The game is not deployed anywhere at the moment.
+The Web build is live on GitHub Pages: **<https://mustafa007-1.github.io/gamedev/>**
+
+| Item | Value |
+|---|---|
+| Host | GitHub Pages, served from the `gh-pages` branch (build files only, not Git LFS) |
+| Build | Unity 6000.3.29f1, WebGL, 4 scenes, Gzip with decompression fallback |
+| Size | About 28 MB to download (`Web.data` 18 MB, `Web.wasm` 11 MB) |
+| Works on | Desktop browsers with WebGL 2, played with keyboard and mouse or a gamepad (tested in Chrome). Phones are not supported: there are no touch controls. |
+
+A Web build is a static site: `index.html` plus compressed files. Decompression fallback is on in Player Settings, so a host doesn't need to send special compression headers.
+
+To update the live game:
+
+1. Make a Web build (see [Make a build](#make-a-build)).
+2. Copy the contents of `Build/Web` over the files on the `gh-pages` branch, keeping `index.html`'s page title and link-preview tags, `og.png`, `TemplateData/icon.png` and `.nojekyll`.
+3. Commit and push `gh-pages`. Pages updates within a few minutes.
 
 ---
 
