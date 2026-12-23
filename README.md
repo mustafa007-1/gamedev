@@ -20,9 +20,9 @@ Hivewreck is a 3D first-person shooter for Windows and the web, made as a team s
 
 _The main menu with the painted terrain, light rig and colour grade, captured in Unity 6000.3.29f1. More screens are in [Interface](#interface)._
 
-![Eight seconds of Level 1: spiders and wasps close in while the player strafes and fires the pistol](docs/gameplay.gif)
+![Eight seconds of Level 1: the player strafes and fires the pistol, shoots down a spider and a wasp, and picks up health](docs/gameplay.gif)
 
-_Eight seconds of Level 1 in Play Mode, recorded by `GameplayRecorder` (see [Record the gameplay GIF](#record-the-gameplay-gif)). An autopilot plays through the game's own input: it walks, aims with the mouse-look maths and fires. The player is invincible for the clip._
+_Eight seconds of Level 1 in Play Mode, recorded by `GameplayRecorder` (see [Record the gameplay GIF](#record-the-gameplay-gif)). An autopilot plays through the game's own input: it walks, aims at each creature's drawn body with the mouse-look maths and fires. In this clip its shots kill a ground-shooter spider and a flying-shooter wasp, and it picks up a health pack. The player is invincible for the clip._
 
 ---
 
@@ -434,9 +434,10 @@ Run **Build Full UI** with `-forceThumbnails` afterwards so the level cards matc
 `Tools → Media → Record Gameplay Frames` (`Assets/_Project/Editor/Media/GameplayRecorder.cs`) works like this:
 
 - It opens Level 1 and enters Play Mode at a fixed 15 frames per second.
-- An autopilot plays through `InputManager`: it heads for the nearest bug or hive, turns with the same maths as mouse look, strafes and fires when on target.
+- An autopilot plays through `InputManager`: it heads for the nearest bug or hive, turns with the same maths as mouse look and strafes. It aims at the centre of the creature's drawn mesh (its hit area) and fires only within 2.5° of it.
 - Recording starts once a bug is within 35 m (or after 40 s). It saves 8 seconds of the player camera, with the HUD, to `Logs/GameplayFrames/`.
 - The player is invincible for the recording. Nothing in the project is saved.
+- When it finishes, the log names the bugs the autopilot aimed at and the ones that died, for example `6 bugs aimed at, killed: GroundShooterEnemy 1, FlyingShooterEnemy 2`.
 
 ```bash
 # Unity must not have the project open; leave out -quit, the recorder exits by itself
@@ -479,7 +480,7 @@ What this does **not** cover:
 
 - The stylized shader on a phone. It renders in the editor captures on Windows (no magenta, banded shading), but no mobile GPU was tried.
 - The shotgun and electro gun models in a running game. Only the pistol, which is equipped at the start, appears in the captures; the other two are fitted by the same code.
-- Gameplay beyond the recorded clip. The gameplay recorder plays 8 seconds of Level 1 in Play Mode. No level has been played through to the end in an automated run, and no creature's death animation has been watched in play.
+- Gameplay beyond the recorded clip. The gameplay recorder plays 8 seconds of Level 1 in Play Mode. No level has been played through to the end in an automated run. The clip shows a spider dying, but not every creature's death animation has been watched in play.
 - Unlocking in a real run. The unlock rules are tested; clearing a level in play and seeing the next card open was not tried.
 
 ---
@@ -492,6 +493,7 @@ What this does **not** cover:
 - **Some scenery lets shots through:** a projectile stops only at a collider with a `Health` component. Walls and rocks meant to block shots carry an always-invincible `Health`; scenery without one lets shots pass. Giving every blocking piece a `Health` would close the gaps.
 - **Mobile performance unknown:** post-processing and the shader work have not been measured on a phone, and the Google Mobile Ads plugin suggests a mobile target was planned.
 - **Level pieces are simple shapes:** the levels get their look from materials, light and motion. Rounder level models would be the next step toward the full style.
+- **Kills don't add to the score:** nothing calls `GameManager.AddScore`, so the score stays at 0 during play, as in the GIF. Kills and time are still counted for the results screen; the best score stays at 0 with it. Calling `AddScore` when an enemy's `Health` reaches 0 would fix it.
 - **Squash on death:** an enemy that dies in the middle of a squash keeps that squash as it falls, so it can look slightly sheared.
 - **Hit areas in a crowd:** each creature's hit area is posed only when a shot's path comes near it, so the cost grows with the number of creatures a burst passes. It has been measured on one creature at a time, not with a full wave on screen.
 
