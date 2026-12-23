@@ -140,8 +140,12 @@ public class UIManager : MonoBehaviour
         eventSystem = EventSystem.current != null ? EventSystem.current : FindFirstObjectByType<EventSystem>();
         if (eventSystem == null)
         {
-            Debug.LogWarning("There is no EventSystem in the scene, so the UI cannot be navigated.");
-            return;
+            // The UI prefabs are rebuilt from code and carry no EventSystem, so make one here.
+            // Without it no button takes a click, a key press or a gamepad press.
+            var go = new GameObject("EventSystem");
+            eventSystem = go.AddComponent<EventSystem>();
+            var module = go.AddComponent<InputSystemUIInputModule>();
+            module.AssignDefaultActions();
         }
         uiInputModule = eventSystem.GetComponent<InputSystemUIInputModule>();
     }
