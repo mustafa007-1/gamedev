@@ -30,7 +30,7 @@ namespace MediaTools
         private const float AimGain = 0.35f;       // share of the aiming error turned per frame
         private const float MaxYawStep = 7f;       // degrees per frame
         private const float MaxPitchStep = 4f;
-        private const float FireCone = 5f;         // degrees off target the autopilot still fires
+        private const float FireCone = 2.5f;       // degrees off target the autopilot still fires
 
         private static bool started;
         private static bool recording;
@@ -43,6 +43,8 @@ namespace MediaTools
         private static InputManager input;
         private static RenderTexture target;
         private static Texture2D readback;
+        // Each bug the autopilot aimed at during the clip, with its name (kept, because dead bugs are destroyed).
+        private static readonly System.Collections.Generic.Dictionary<Health, string> targets = new System.Collections.Generic.Dictionary<Health, string>();
 
         static GameplayRecorder()
         {
@@ -98,6 +100,7 @@ namespace MediaTools
             input = null;
             target = null;
             readback = null;
+            targets.Clear();
         }
 
         private static void Hook()
@@ -175,10 +178,15 @@ namespace MediaTools
                 }
                 StartRecording();
             }
+            Health targetHealth = enemy != null ? enemy.GetComponent<Health>() : null;
+            if (targetHealth != null && !targets.ContainsKey(targetHealth))
+            {
+                targets.Add(targetHealth, enemy.name);
+            }
             SaveFrame();
             if (savedFrames >= Mathf.RoundToInt(RecordSeconds * FramesPerSecond))
             {
-                Finish(true, savedFrames + " frames in " + FrameFolder);
+                Finish(true, savedFrames + " frames in " + FrameFolder + ", " + targets.Count + " bugs aimed at, killed: " + KilledTargets());
             }
         }
 
@@ -220,6 +228,20 @@ namespace MediaTools
             input.firePressed = onTarget && frameIndex % 3 == 0;
         }
 
+        // A destroyed Health counts as killed: dead enemies are removed after their death animation.
+        private static string KilledTargets()
+        {
+            var killed = new System.Collections.Generic.List<string>();
+            foreach (var target in targets)
+            {
+                if (target.Key == null || target.Key.currentHealth <= 0)
+                {
+                    killed.Add(target.Value);
+                }
+            }
+            return killed.Count == 0 ? "none" : string.Join(", ", killed);
+        }
+
         private static Enemy NearestEnemy(Vector3 from, float range)
         {
             Enemy best = null;
@@ -245,8 +267,14 @@ namespace MediaTools
             return best;
         }
 
+        // Shots stop only at a creature's hit area (its drawn mesh), so aim at that; fall back to the body.
         private static Vector3 AimPoint(Enemy enemy)
         {
+            CreatureHitArea area = enemy.GetComponentInChildren<CreatureHitArea>();
+            if (area != null && area.skin != null)
+            {
+                return area.skin.bounds.center;
+            }
             Collider body = enemy.GetComponentInChildren<Collider>();
             return body != null ? body.bounds.center : enemy.transform.position;
         }
